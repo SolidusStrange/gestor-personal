@@ -1,5 +1,5 @@
 /*
- * MI PROGRESO V1.8 — heatmaps por categoría y rachas individuales de hábitos.
+ * MI PROGRESO V1.8.1 — heatmaps por categoría y rachas individuales de hábitos.
  * HTML define la estructura; este archivo gestiona estado, eventos,
  * validación, renderizado y comunicación con Supabase.
  */
@@ -462,7 +462,7 @@
     const weeklyHabits = habits.filter(habit => habit.frequency === "weekly");
 
     if (dailyHabits.length) {
-      const rows = [];
+      const weeks = [];
       for (let offset = 11; offset >= 0; offset -= 1) {
         const monday = new Date(currentDate);
         monday.setDate(monday.getDate() - offset * 7);
@@ -480,7 +480,7 @@
             : `${fmtDate(dateISO)}: sin hábitos programados.`;
           cells.push(`<span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span>`);
         }
-        rows.push(`<div class="category-heatmap-week"><span class="category-heatmap-week-label">${fmtDate(weekStart).slice(0, 5)}</span>${cells.join("")}</div>`);
+        weeks.push(`<div class="category-heatmap-week" style="grid-column:${13 - offset};" role="group" aria-label="Semana del ${escapeHtml(fmtDate(weekStart))}" title="Semana del ${escapeHtml(fmtDate(weekStart))}">${cells.join("")}</div>`);
       }
 
       const todayMetrics = categoryDailyMetrics(dailyHabits, todayISO());
@@ -492,9 +492,9 @@
         ? ` · Semanales: ${weeklyMetrics.completed}/${weeklyMetrics.expected}${weeklyMetrics.expected ? ` (${Math.round((weeklyMetrics.completed / weeklyMetrics.expected) * 100)}%)` : ""}`
         : "";
       return `<div class="category-heatmap" aria-label="Heatmap diario de las últimas 12 semanas">
-        <div class="category-heatmap-top"><span>ACTIVIDAD DIARIA · ÚLTIMAS 12 SEMANAS</span><strong>${todaySummary}${weeklySummary}</strong></div>
-        <div class="category-heatmap-calendar"><div class="category-heatmap-week-label"></div><div class="category-heatmap-day-labels"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>${rows.join("")}</div>
-        <div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span><small>Un cuadro = un día · Frecuencia semanal aparte</small></div>
+        <div class="category-heatmap-top"><span>ACTIVIDAD · 12 SEMANAS</span><strong>${todaySummary}${weeklySummary}</strong></div>
+        <div class="category-heatmap-calendar"><div class="category-heatmap-day-labels" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>${weeks.join("")}</div>
+        <div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span></div>
       </div>`;
     }
 
@@ -503,9 +503,7 @@
       const monday = new Date(currentDate);
       monday.setDate(monday.getDate() - offset * 7);
       const weekStart = toLocalISO(monday);
-      weeks.push({ weekStart, ...categoryWeekMetrics(weeklyHabits, weekStart) });
-    }
-    const cells = weeks.map(week => {
+      const week = { weekStart, ...categoryWeekMetrics(weeklyHabits, weekStart) };
       const percent = week.expected ? Math.round((week.completed / week.expected) * 100) : null;
       const level = week.weekStart === currentWeek && week.expected && week.completed === 0
         ? "pending"
@@ -513,16 +511,16 @@
       const title = week.expected
         ? `Semana del ${fmtDate(week.weekStart)}: ${week.completed} de ${week.expected} hábitos semanales completados (${percent}%).`
         : `Semana del ${fmtDate(week.weekStart)}: sin hábitos programados.`;
-      return `<span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span>`;
-    }).join("");
-    const current = weeks[weeks.length - 1];
+      weeks.push(`<span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span>`);
+    }
+    const current = categoryWeekMetrics(weeklyHabits, currentWeek);
     const currentSummary = current.expected
       ? `Esta semana: ${current.completed}/${current.expected} · ${Math.round((current.completed / current.expected) * 100)}%`
       : "Sin hábitos semanales programados";
     return `<div class="category-heatmap" aria-label="Heatmap semanal de las últimas 12 semanas">
-      <div class="category-heatmap-top"><span>ACTIVIDAD SEMANAL · ÚLTIMAS 12 SEMANAS</span><strong>${currentSummary}</strong></div>
-      <div class="category-heatmap-cells">${cells}</div>
-      <div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span><small>Cada cuadro representa una semana</small></div>
+      <div class="category-heatmap-top"><span>ACTIVIDAD · 12 SEMANAS</span><strong>${currentSummary}</strong></div>
+      <div class="category-heatmap-cells">${weeks.join("")}</div>
+      <div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span></div>
     </div>`;
   }
 
