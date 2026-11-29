@@ -1,5 +1,5 @@
 /*
- * MI PROGRESO V1.7 — misiones RPG, dificultad por estrellas y diario personal.
+ * MI PROGRESO V1.8 — heatmaps por categoría y rachas individuales de hábitos.
  * HTML define la estructura; este archivo gestiona estado, eventos,
  * validación, renderizado y comunicación con Supabase.
  */
@@ -47,7 +47,7 @@
   ];
   const AVATAR_BUCKET = "mi-progreso-avatars";
   const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
-  const state = { user: null, categories: [], tasks: [], habits: [], habitSteps: [], habitLogs: [], habitLogSteps: [], xpEvents: [], missionTemplates: [], missionWeeks: [], achievements: [], weeklyReviews: [], dailyJournalEntries: [], journalSelectedDate: null, reviewWeekStart: null, avatarUrl: null, currentLoggingHabitId: null, view: "dashboard", loading: false };
+  const state = { user: null, categories: [], tasks: [], habits: [], habitSteps: [], habitLogs: [], habitLogSteps: [], xpEvents: [], missionTemplates: [], missionWeeks: [], achievements: [], weeklyReviews: [], dailyJournalEntries: [], journalSelectedDate: null, reviewWeekStart: null, avatarUrl: null, currentLoggingHabitId: null, recentlyUpdatedHabitId: null, view: "dashboard", loading: false };
 
   const todayISO = () => {
     const d = new Date(); const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -419,56 +419,277 @@
     return `<div class="habit-compact category-themed" style="${categoryStyle(category)}" data-habit-id="${habit.id}"><div><strong>${escapeHtml(habit.title)}</strong><small>${category ? `${escapeHtml(category.name)} · ` : "Sin categoría · "}${"★".repeat(stars)}${"☆".repeat(5-stars)} · ${habitFrequencyLabel(habit)} · ${modeLabel}</small>${done ? `<span class="compact-quest-done">✓ Completado</span>` : ""}</div><button class="small ${done ? "secondary" : "primary"}" data-action="record-habit" ${disabled ? "disabled" : ""}>${buttonLabel}</button></div>`;
   }
 
+  function categoryWeekMetrics(habits, weekStart) {
+    return habits.reduce((total, habit) => {
+      const metrics = getHabitWeekMetrics(habit, weekStart);
+      total.expected += metrics.expected;
+      total.completed += metrics.completed;
+      return total;
+    }, { expected: 0, completed: 0 });
+  }
+
+  function heatmapLevel(expected, completed) {
+    if (!expected) return "none";
+    const percent = Math.round((completed / expected) * 100);
+    if (percent === 0) return "0";
+    if (percent < 25) return "1";
+    if (percent < 50) return "2";
+    if (percent < 75) return "3";
+    if (percent < 100) return "4";
+    return "5";
+  }
+
+  function categoryDailyMetrics(habits, dateISO) {
+    if (dateISO > todayISO()) return { expected: 0, completed: 0 };
+    const date = fromLocalISO(dateISO);
+    const day = date.getDay();
+    let expected = 0;
+    let completed = 0;
+    for (const habit of habits) {
+      if (habit.frequency === "weekly" || dateISO < habitCreatedOn(habit)) continue;
+      const scheduled = habit.frequency === "daily" || (habit.frequency === "weekdays" && day !== 0 && day !== 6);
+      if (!scheduled) continue;
+      expected += 1;
+      if (state.habitLogs.some(log => log.habit_id === habit.id && log.completed_on === dateISO && log.is_success !== false)) completed += 1;
+    }
+    return { expected, completed };
+  }
+
+  function renderCategoryHeatmap(habits) {
+    const currentWeek = currentWeekStart();
+    const currentDate = fromLocalISO(currentWeek);
+    const dailyHabits = habits.filter(habit => habit.frequency !== "weekly");
+    const weeklyHabits = habits.filter(habit => habit.frequency === "weekly");
+
+    if (dailyHabits.length) {
+      const rows = [];
+      for (let offset = 11; offset >= 0; offset -= 1) {
+        const monday = new Date(currentDate);
+        monday.setDate(monday.getDate() - offset * 7);
+        const weekStart = toLocalISO(monday);
+        const cells = [];
+        for (let dayOffset = 0; dayOffset < 7; dayOffset += 1) {
+          const dateISO = addDaysISO(weekStart, dayOffset);
+          const metrics = categoryDailyMetrics(dailyHabits, dateISO);
+          const percent = metrics.expected ? Math.round((metrics.completed / metrics.expected) * 100) : null;
+          const level = dateISO === todayISO() && metrics.expected && metrics.completed === 0
+            ? "pending"
+            : heatmapLevel(metrics.expected, metrics.completed);
+          const title = metrics.expected
+            ? `${fmtDate(dateISO)}: ${metrics.completed} de ${metrics.expected} hábitos completados (${percent}%).`
+            : `${fmtDate(dateISO)}: sin hábitos programados.`;
+          cells.push(`<span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span>`);
+        }
+        rows.push(`<div class="category-heatmap-week"><span class="category-heatmap-week-label">${fmtDate(weekStart).slice(0, 5)}</span>${cells.join("")}</div>`);
+      }
+
+      const todayMetrics = categoryDailyMetrics(dailyHabits, todayISO());
+      const todaySummary = todayMetrics.expected
+        ? `Hoy: ${todayMetrics.completed}/${todayMetrics.expected} · ${Math.round((todayMetrics.completed / todayMetrics.expected) * 100)}%`
+        : "Sin hábitos diarios programados hoy";
+      const weeklyMetrics = categoryWeekMetrics(weeklyHabits, currentWeek);
+      const weeklySummary = weeklyHabits.length
+        ? ` · Semanales: ${weeklyMetrics.completed}/${weeklyMetrics.expected}${weeklyMetrics.expected ? ` (${Math.round((weeklyMetrics.completed / weeklyMetrics.expected) * 100)}%)` : ""}`
+        : "";
+      return `<div class="category-heatmap" aria-label="Heatmap diario de las últimas 12 semanas">
+        <div class="category-heatmap-top"><span>ACTIVIDAD DIARIA · ÚLTIMAS 12 SEMANAS</span><strong>${todaySummary}${weeklySummary}</strong></div>
+        <div class="category-heatmap-calendar"><div class="category-heatmap-week-label"></div><div class="category-heatmap-day-labels"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>${rows.join("")}</div>
+        <div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span><small>Un cuadro = un día · Frecuencia semanal aparte</small></div>
+      </div>`;
+    }
+
+    const weeks = [];
+    for (let offset = 11; offset >= 0; offset -= 1) {
+      const monday = new Date(currentDate);
+      monday.setDate(monday.getDate() - offset * 7);
+      const weekStart = toLocalISO(monday);
+      weeks.push({ weekStart, ...categoryWeekMetrics(weeklyHabits, weekStart) });
+    }
+    const cells = weeks.map(week => {
+      const percent = week.expected ? Math.round((week.completed / week.expected) * 100) : null;
+      const level = week.weekStart === currentWeek && week.expected && week.completed === 0
+        ? "pending"
+        : heatmapLevel(week.expected, week.completed);
+      const title = week.expected
+        ? `Semana del ${fmtDate(week.weekStart)}: ${week.completed} de ${week.expected} hábitos semanales completados (${percent}%).`
+        : `Semana del ${fmtDate(week.weekStart)}: sin hábitos programados.`;
+      return `<span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span>`;
+    }).join("");
+    const current = weeks[weeks.length - 1];
+    const currentSummary = current.expected
+      ? `Esta semana: ${current.completed}/${current.expected} · ${Math.round((current.completed / current.expected) * 100)}%`
+      : "Sin hábitos semanales programados";
+    return `<div class="category-heatmap" aria-label="Heatmap semanal de las últimas 12 semanas">
+      <div class="category-heatmap-top"><span>ACTIVIDAD SEMANAL · ÚLTIMAS 12 SEMANAS</span><strong>${currentSummary}</strong></div>
+      <div class="category-heatmap-cells">${cells}</div>
+      <div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span><small>Cada cuadro representa una semana</small></div>
+    </div>`;
+  }
+
+  function getHabitStreakData(habit) {
+    const createdOn = habitCreatedOn(habit);
+    const today = todayISO();
+    const successLogs = state.habitLogs.filter(log => log.habit_id === habit.id && log.is_success !== false);
+
+    if (habit.frequency === "weekly") {
+      const firstWeek = toLocalISO(weekStartFor(fromLocalISO(createdOn)));
+      const currentWeek = currentWeekStart();
+      const successfulWeeks = new Set(successLogs.map(log => log.period_start).filter(Boolean));
+      const currentWeekDone = successfulWeeks.has(currentWeek);
+      let cursor = currentWeekDone ? currentWeek : addDaysISO(currentWeek, -7);
+      let currentStreak = 0;
+      while (cursor >= firstWeek && successfulWeeks.has(cursor)) {
+        currentStreak += 1;
+        cursor = addDaysISO(cursor, -7);
+      }
+
+      let bestStreak = 0;
+      let run = 0;
+      for (let week = firstWeek; week <= currentWeek; week = addDaysISO(week, 7)) {
+        const completed = successfulWeeks.has(week);
+        // La semana en curso permanece abierta y no rompe una racha antes del domingo.
+        if (week === currentWeek && !completed) break;
+        run = completed ? run + 1 : 0;
+        bestStreak = Math.max(bestStreak, run);
+      }
+      return { current: currentStreak, best: bestStreak, unit: currentStreak === 1 ? "semana" : "semanas" };
+    }
+
+    const successfulDates = new Set(successLogs.map(log => log.completed_on).filter(Boolean));
+    const scheduledDates = [];
+    for (let date = fromLocalISO(createdOn); toLocalISO(date) <= today; date.setDate(date.getDate() + 1)) {
+      const day = date.getDay();
+      if (habit.frequency === "weekdays" && (day === 0 || day === 6)) continue;
+      scheduledDates.push(toLocalISO(date));
+    }
+
+    const todayIsScheduled = scheduledDates[scheduledDates.length - 1] === today;
+    const todayIsComplete = successfulDates.has(today);
+    const datesForCurrent = todayIsScheduled && !todayIsComplete ? scheduledDates.slice(0, -1) : scheduledDates;
+    let currentStreak = 0;
+    for (let index = datesForCurrent.length - 1; index >= 0; index -= 1) {
+      if (!successfulDates.has(datesForCurrent[index])) break;
+      currentStreak += 1;
+    }
+
+    const datesForBest = todayIsScheduled && !todayIsComplete ? scheduledDates.slice(0, -1) : scheduledDates;
+    let bestStreak = 0;
+    let run = 0;
+    for (const date of datesForBest) {
+      if (successfulDates.has(date)) run += 1;
+      else run = 0;
+      bestStreak = Math.max(bestStreak, run);
+    }
+
+    return {
+      current: currentStreak,
+      best: bestStreak,
+      unit: habit.frequency === "weekdays" ? (currentStreak === 1 ? "día hábil" : "días hábiles") : (currentStreak === 1 ? "día" : "días")
+    };
+  }
+
+  function nextHabitStreakMilestone(streak) {
+    const milestones = [3, 7, 14, 30, 60, 100, 150, 200];
+    return milestones.find(value => value > streak) || (Math.ceil((streak + 1) / 50) * 50);
+  }
+
+  function renderHabitCard(habit) {
+    const done = isHabitDoneThisPeriod(habit);
+    const logs = state.habitLogs.filter(log => log.habit_id === habit.id).length;
+    const freq = habitFrequencyLabel(habit);
+    const steps = getHabitSteps(habit.id);
+    const details = habit.habit_type === "negative"
+      ? `Límite máximo: ${Number(habit.max_value).toLocaleString("es-CL")} ${escapeHtml(habit.unit || "minutos")}`
+      : habit.tracking_mode === "quantity"
+        ? `Objetivo: ${Number(habit.target_value).toLocaleString("es-CL")} ${escapeHtml(habit.unit || "unidades")}`
+        : habit.tracking_mode === "checklist" ? `${steps.length} subtareas configuradas` : "Registro simple";
+    const currentPeriod = habit.frequency === "weekly" ? currentWeekStart() : todayISO();
+    const currentLog = state.habitLogs.find(log => log.habit_id === habit.id && log.period_start === currentPeriod) || null;
+    let currentProgress = "";
+    if (currentLog && habit.tracking_mode === "quantity") {
+      const actual = Number(currentLog.quantity_value || 0);
+      const target = habit.habit_type === "negative" ? Number(habit.max_value) : Number(habit.target_value);
+      const resultLabel = habit.habit_type === "negative" ? (currentLog.is_success ? "Dentro del límite" : "Límite excedido") : (currentLog.is_success ? "Objetivo alcanzado" : "Avance parcial");
+      currentProgress = `${actual.toLocaleString("es-CL")} / ${target.toLocaleString("es-CL")} ${escapeHtml(habit.unit || "unidades")} · ${resultLabel}`;
+    } else if (currentLog && habit.tracking_mode === "checklist") {
+      const logSteps = state.habitLogSteps.filter(item => item.habit_log_id === currentLog.id);
+      const checked = logSteps.filter(item => item.is_checked).length;
+      currentProgress = `${checked}/${logSteps.length || steps.length} subtareas marcadas${currentLog.is_success ? " · Rutina completa" : " · Avance parcial"}`;
+    } else if (currentLog && currentLog.is_success) currentProgress = "Registrado para este período";
+    const kindLabel = habit.habit_type === "negative" ? "HÁBITO A REDUCIR" : "RUTINA / HÁBITO";
+    const category = state.categories.find(cat => cat.id === habit.category_id);
+    const stars = getStars(habit.difficulty_stars ?? habit.difficulty);
+    const ribbons = `<div class="quest-ribbon-group">${difficultyMarkup(stars, xpForHabit(stars))}${categoryRibbon(category)}</div>`;
+    const stamp = done
+      ? questCompletionStamp(habit.habit_type === "negative" ? "LÍMITE RESPETADO" : "HÁBITO COMPLETADO", currentLog ? fmtDate(currentLog.completed_on) : "")
+      : habit.habit_type === "negative" && currentLog && !currentLog.is_success
+        ? `<div class="quest-warning-stamp"><span aria-hidden="true">!</span> LÍMITE EXCEDIDO</div>` : "";
+    const editableRecord = habit.tracking_mode !== "simple";
+    const recordDisabled = !isHabitScheduledToday(habit) || (done && !editableRecord);
+    const recordLabel = done ? (editableRecord ? "Actualizar" : "Completado") : currentLog ? "Actualizar" : "Registrar";
+    const streak = getHabitStreakData(habit);
+    const nextMilestone = nextHabitStreakMilestone(streak.current);
+    const streakProgress = Math.min(100, Math.round((streak.current / nextMilestone) * 100));
+    const streakUnit = habit.frequency === "weekly"
+      ? (streak.best === 1 ? "semana" : "semanas")
+      : habit.frequency === "weekdays"
+        ? (streak.best === 1 ? "día hábil" : "días hábiles")
+        : (streak.best === 1 ? "día" : "días");
+    const streakMarkup = `<div class="habit-streak-summary ${streak.current ? "is-active" : ""}">
+      <div class="habit-streak-heading"><span class="habit-streak-current"><span class="habit-streak-flame" aria-hidden="true">🔥</span><strong>${streak.current} ${escapeHtml(streak.unit)} de racha</strong></span><span class="habit-streak-best">Récord: ${streak.best} ${escapeHtml(streakUnit)}</span></div>
+      <div class="habit-streak-track" role="progressbar" aria-label="Progreso hacia el siguiente hito de racha" aria-valuemin="0" aria-valuemax="${nextMilestone}" aria-valuenow="${Math.min(streak.current, nextMilestone)}"><span style="width:${streakProgress}%"></span></div>
+      <small>${streak.current >= nextMilestone ? "Hito alcanzado" : `Siguiente hito: ${nextMilestone} ${streakUnit}`}</small>
+    </div>`;
+    return `<article class="panel habit-card quest-card category-themed ${done ? "is-complete" : ""}" style="${categoryStyle(category)}" data-habit-id="${habit.id}">
+      <div class="quest-top-line"><span class="quest-kicker">${kindLabel}</span>${ribbons}</div>
+      <div class="habit-card-title-row"><span class="habit-symbol" aria-hidden="true">${habit.habit_type === "negative" ? "↓" : "↻"}</span><div class="habit-card-title-copy"><h3>${escapeHtml(habit.title)}</h3><p class="muted">${escapeHtml(habit.description || freq)}</p></div></div>
+      <div class="habit-card-details">${details}</div>
+      ${streakMarkup}
+      ${stamp}
+      ${currentProgress ? `<div class="habit-current-progress">${escapeHtml(currentProgress)}</div>` : ""}
+      ${habit.tracking_mode === "checklist" && steps.length ? `<div class="habit-step-preview">${steps.slice(0, 4).map(step => `<span>${escapeHtml(step.title)}</span>`).join("")}${steps.length > 4 ? `<small>+${steps.length - 4} más</small>` : ""}</div>` : ""}
+      <div class="habit-card-foot"><span class="muted">${freq} · ${logs} registros</span><button class="primary small" data-action="record-habit" ${recordDisabled ? "disabled" : ""}>${recordLabel}</button></div>
+      <div class="habit-card-actions"><button class="text-button" data-action="edit-habit">Editar</button><button class="text-button danger-text" data-action="delete-habit">Eliminar</button></div>
+    </article>`;
+  }
+
   function renderHabits() {
     const categoryFilter = $("#habit-category-filter")?.value || "all";
     const visibleHabits = state.habits.filter(habit => categoryFilter === "all" || (categoryFilter === "none" ? !habit.category_id : habit.category_id === categoryFilter));
-    // Se mantiene un único tablero: las categorías identifican cada tarjeta mediante su listón,
-    // pero no dividen ni reordenan la lista de hábitos.
-    $("#habit-list").innerHTML = visibleHabits.map(habit => {
-      const done = isHabitDoneThisPeriod(habit);
-      const logs = state.habitLogs.filter(log => log.habit_id === habit.id).length;
-      const freq = habitFrequencyLabel(habit);
-      const steps = getHabitSteps(habit.id);
-      const details = habit.habit_type === "negative"
-        ? `Límite máximo: ${Number(habit.max_value).toLocaleString("es-CL")} ${escapeHtml(habit.unit || "minutos")}`
-        : habit.tracking_mode === "quantity"
-          ? `Objetivo: ${Number(habit.target_value).toLocaleString("es-CL")} ${escapeHtml(habit.unit || "unidades")}`
-          : habit.tracking_mode === "checklist" ? `${steps.length} subtareas configuradas` : "Registro simple";
-      const currentPeriod = habit.frequency === "weekly" ? currentWeekStart() : todayISO();
-      const currentLog = state.habitLogs.find(log => log.habit_id === habit.id && log.period_start === currentPeriod) || null;
-      let currentProgress = "";
-      if (currentLog && habit.tracking_mode === "quantity") {
-        const actual = Number(currentLog.quantity_value || 0);
-        const target = habit.habit_type === "negative" ? Number(habit.max_value) : Number(habit.target_value);
-        const resultLabel = habit.habit_type === "negative" ? (currentLog.is_success ? "Dentro del límite" : "Límite excedido") : (currentLog.is_success ? "Objetivo alcanzado" : "Avance parcial");
-        currentProgress = `${actual.toLocaleString("es-CL")} / ${target.toLocaleString("es-CL")} ${escapeHtml(habit.unit || "unidades")} · ${resultLabel}`;
-      } else if (currentLog && habit.tracking_mode === "checklist") {
-        const logSteps = state.habitLogSteps.filter(item => item.habit_log_id === currentLog.id);
-        const checked = logSteps.filter(item => item.is_checked).length;
-        currentProgress = `${checked}/${logSteps.length || steps.length} subtareas marcadas${currentLog.is_success ? " · Rutina completa" : " · Avance parcial"}`;
-      } else if (currentLog && currentLog.is_success) currentProgress = "Registrado para este período";
-      const kindLabel = habit.habit_type === "negative" ? "HÁBITO A REDUCIR" : "RUTINA / HÁBITO";
-      const category = state.categories.find(cat => cat.id === habit.category_id);
-      const stars = getStars(habit.difficulty_stars ?? habit.difficulty);
-      const ribbons = `<div class="quest-ribbon-group">${difficultyMarkup(stars, xpForHabit(stars))}${categoryRibbon(category)}</div>`;
-      const stamp = done
-        ? questCompletionStamp(habit.habit_type === "negative" ? "LÍMITE RESPETADO" : "HÁBITO COMPLETADO", currentLog ? fmtDate(currentLog.completed_on) : "")
-        : habit.habit_type === "negative" && currentLog && !currentLog.is_success
-          ? `<div class="quest-warning-stamp"><span aria-hidden="true">!</span> LÍMITE EXCEDIDO</div>` : "";
-      const editableRecord = habit.tracking_mode !== "simple";
-      const recordDisabled = !isHabitScheduledToday(habit) || (done && !editableRecord);
-      const recordLabel = done ? (editableRecord ? "Actualizar" : "Completado") : currentLog ? "Actualizar" : "Registrar";
-      return `<article class="panel habit-card quest-card category-themed ${done ? "is-complete" : ""}" style="${categoryStyle(category)}" data-habit-id="${habit.id}">
-        <div class="quest-top-line"><span class="quest-kicker">${kindLabel}</span>${ribbons}</div>
-        <div class="habit-card-title-row"><span class="habit-symbol" aria-hidden="true">${habit.habit_type === "negative" ? "↓" : "↻"}</span><div class="habit-card-title-copy"><h3>${escapeHtml(habit.title)}</h3><p class="muted">${escapeHtml(habit.description || freq)}</p></div></div>
-        <div class="habit-card-details">${details}</div>
-        ${stamp}
-        ${currentProgress ? `<div class="habit-current-progress">${escapeHtml(currentProgress)}</div>` : ""}
-        ${habit.tracking_mode === "checklist" && steps.length ? `<div class="habit-step-preview">${steps.slice(0, 4).map(step => `<span>${escapeHtml(step.title)}</span>`).join("")}${steps.length > 4 ? `<small>+${steps.length - 4} más</small>` : ""}</div>` : ""}
-        <div class="habit-card-foot"><span class="muted">${freq} · ${logs} registros</span><button class="primary small" data-action="record-habit" ${recordDisabled ? "disabled" : ""}>${recordLabel}</button></div>
-        <div class="habit-card-actions"><button class="text-button" data-action="edit-habit">Editar</button><button class="text-button danger-text" data-action="delete-habit">Eliminar</button></div>
-      </article>`;
+    const groups = [];
+
+    if (categoryFilter === "all") {
+      for (const category of state.categories) {
+        const habits = visibleHabits.filter(habit => habit.category_id === category.id);
+        if (habits.length) groups.push({ category, habits });
+      }
+      const uncategorized = visibleHabits.filter(habit => !habit.category_id);
+      if (uncategorized.length) groups.push({ category: null, habits: uncategorized });
+    } else {
+      const category = categoryFilter === "none" ? null : state.categories.find(item => item.id === categoryFilter) || null;
+      if (visibleHabits.length) groups.push({ category, habits: visibleHabits });
+    }
+
+    $("#habit-list").innerHTML = groups.map(({ category, habits }) => {
+      const countLabel = `${habits.length} hábito${habits.length === 1 ? "" : "s"}`;
+      const categoryName = category?.name || "Sin categoría";
+      const dotColor = category?.color || "#84919b";
+      return `<section class="habit-category-section" style="${categoryStyle(category)}">
+        ${renderCategoryHeatmap(habits)}
+        <div class="habit-category-heading"><span class="category-dot" style="background:${escapeHtml(dotColor)}"></span><strong>${escapeHtml(categoryName)}</strong><small>${countLabel}</small></div>
+        <div class="habit-category-cards">${habits.map(renderHabitCard).join("")}</div>
+      </section>`;
     }).join("") || `<div class="empty-state panel">Todavía no has creado hábitos. Empieza con uno pequeño y fácil de repetir.</div>`;
+
+    if (state.recentlyUpdatedHabitId) {
+      const updatedCard = $$("#habit-list [data-habit-id]").find(card => card.dataset.habitId === state.recentlyUpdatedHabitId);
+      const updatedHabit = state.habits.find(habit => habit.id === state.recentlyUpdatedHabitId);
+      if (updatedCard && updatedHabit && isHabitDoneThisPeriod(updatedHabit)) {
+        updatedCard.classList.add("habit-card--celebrate");
+        window.setTimeout(() => updatedCard.classList.remove("habit-card--celebrate"), 1100);
+      }
+      state.recentlyUpdatedHabitId = null;
+    }
   }
 
   function weekStartFor(date) {
@@ -1263,6 +1484,7 @@
       if (error) throw error;
 
       const delta = Number(data || 0);
+      state.recentlyUpdatedHabitId = habit.id;
       closeDialog("habit-log-dialog");
       if (delta > 0) setNotice(`Registro guardado: +${delta} XP.`);
       else if (delta < 0) {

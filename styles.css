@@ -1150,3 +1150,262 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 
 /* Final adjustments: task title stays in normal reading flow. */
 .task-row.category-themed .task-title { display: block; }
+
+/* =========================================================
+   V1.8 — heatmap por categoría y rachas individuales
+   ========================================================= */
+.habit-category-section {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+.habit-category-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+.category-heatmap {
+  display: grid;
+  gap: 7px;
+  padding: 11px 13px 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-soft);
+}
+.category-heatmap-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.category-heatmap-top > span {
+  color: var(--text-faint);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+.category-heatmap-top > strong {
+  color: var(--text-soft);
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.category-heatmap-cells {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+}
+.category-heatmap-cell {
+  display: block;
+  min-width: 0;
+  aspect-ratio: 1.65 / 1;
+  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  border-radius: 4px;
+  background: var(--surface-muted);
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+.category-heatmap-cell:hover {
+  position: relative;
+  z-index: 1;
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 3px 8px color-mix(in srgb, #000 16%, transparent);
+}
+.category-heatmap-cell[data-level="none"] { background: var(--surface-muted); }
+.category-heatmap-cell[data-level="0"] { background: #b9343d; }
+.category-heatmap-cell[data-level="1"] { background: #d96b4d; }
+.category-heatmap-cell[data-level="2"] { background: #e49c50; }
+.category-heatmap-cell[data-level="3"] { background: #e7c45b; }
+.category-heatmap-cell[data-level="4"] { background: #a8c36a; }
+.category-heatmap-cell[data-level="5"] { background: #4b9b70; }
+:root[data-theme="dark"] .category-heatmap-cell[data-level="0"] { background: #8f303d; }
+:root[data-theme="dark"] .category-heatmap-cell[data-level="1"] { background: #b85e49; }
+:root[data-theme="dark"] .category-heatmap-cell[data-level="2"] { background: #bd8144; }
+:root[data-theme="dark"] .category-heatmap-cell[data-level="3"] { background: #a88b42; }
+:root[data-theme="dark"] .category-heatmap-cell[data-level="4"] { background: #698f53; }
+:root[data-theme="dark"] .category-heatmap-cell[data-level="5"] { background: #347e5b; }
+.category-heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-faint);
+  font-size: 8px;
+}
+.category-heatmap-legend i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--surface-muted);
+}
+.category-heatmap-legend i[data-level="0"] { background: #b9343d; }
+.category-heatmap-legend i[data-level="2"] { background: #e49c50; }
+.category-heatmap-legend i[data-level="3"] { background: #e7c45b; }
+.category-heatmap-legend i[data-level="5"] { background: #4b9b70; }
+.category-heatmap-legend small {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 8px;
+}
+.habit-category-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 2px 9px;
+  border-bottom: 1px solid color-mix(in srgb, var(--category-color) 34%, var(--border));
+  color: var(--text);
+}
+.habit-category-heading .category-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 3px;
+}
+.habit-category-heading strong { font: 700 12px Manrope, sans-serif; }
+.habit-category-heading small {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.habit-streak-summary {
+  display: grid;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-soft);
+}
+.habit-streak-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.habit-streak-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-size: 10px;
+}
+.habit-streak-current strong { font-weight: 800; }
+.habit-streak-flame { display: inline-block; font-size: 13px; line-height: 1; }
+.habit-streak-summary.is-active .habit-streak-flame { animation: streak-flame 1.8s ease-in-out infinite; }
+.habit-streak-best { color: var(--text-faint); font-size: 9px; font-weight: 700; }
+.habit-streak-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-muted);
+}
+.habit-streak-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d96b4d, #e6bd59, #4b9b70);
+  transition: width .55s cubic-bezier(.22,.7,.2,1);
+}
+.habit-streak-summary > small { color: var(--text-faint); font-size: 8px; }
+.habit-card--celebrate { animation: habit-card-celebrate .9s ease-out; }
+.habit-card--celebrate .quest-completion-stamp { animation: habit-stamp-pop .55s cubic-bezier(.18,.8,.3,1.2); }
+.habit-card--celebrate .habit-streak-flame { animation: streak-flame-pop .7s ease-out 2; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@keyframes streak-flame {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.12); }
+}
+@keyframes streak-flame-pop {
+  0% { transform: scale(.7) rotate(-12deg); }
+  55% { transform: scale(1.55) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes habit-card-celebrate {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 0%, transparent); }
+  35% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--green) 25%, transparent), 0 8px 22px color-mix(in srgb, var(--green) 12%, transparent); }
+  100% { box-shadow: var(--shadow); }
+}
+@keyframes habit-stamp-pop {
+  0% { opacity: 0; transform: translateY(5px) rotate(-4deg) scale(.9); }
+  100% { opacity: 1; transform: translateY(0) rotate(-1deg) scale(1); }
+}
+@media (max-width: 1250px) {
+  .habit-category-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .habit-category-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .habit-category-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .category-heatmap { padding: 9px 10px; }
+  .category-heatmap-cells { gap: 4px; }
+  .category-heatmap-cell { aspect-ratio: 1.2 / 1; }
+  .category-heatmap-legend small { display: none; }
+  .habit-category-heading small { font-size: 9px; }
+  .habit-streak-heading { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .habit-streak-summary.is-active .habit-streak-flame,
+  .habit-card--celebrate,
+  .habit-card--celebrate .quest-completion-stamp,
+  .habit-card--celebrate .habit-streak-flame { animation: none !important; }
+  .category-heatmap-cell, .habit-streak-track span { transition: none !important; }
+}
+
+/* Daily calendar rows: Monday through Sunday, with one label per week. */
+.category-heatmap-calendar {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 3px 7px;
+  align-items: center;
+}
+.category-heatmap-day-labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  color: var(--text-faint);
+  text-align: center;
+  font-size: 8px;
+  font-weight: 800;
+}
+.category-heatmap-week {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 42px repeat(7, minmax(0, 1fr));
+  align-items: center;
+  gap: 5px;
+}
+.category-heatmap-week-label {
+  color: var(--text-faint);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.category-heatmap-week .category-heatmap-cell { aspect-ratio: 1 / 1; }
+@media (max-width: 620px) {
+  .category-heatmap-calendar { grid-template-columns: 32px minmax(0, 1fr); gap: 3px 5px; }
+  .category-heatmap-week { grid-template-columns: 32px repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .category-heatmap-day-labels { gap: 4px; }
+  .category-heatmap-week-label, .category-heatmap-day-labels { font-size: 7px; }
+}
+
+#habit-list > .empty-state { grid-column: 1 / -1; }
+
+.category-heatmap-cell[data-level="pending"], .category-heatmap-legend i[data-level="pending"] { background: var(--primary-soft); border: 1px dashed var(--primary); }
+.category-heatmap-legend i[data-level="pending"] { flex: 0 0 10px; }
