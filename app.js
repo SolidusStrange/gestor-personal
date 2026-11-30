@@ -1,5 +1,5 @@
 /*
- * MI PROGRESO V1.8.1 — heatmaps por categoría y rachas individuales de hábitos.
+ * MI PROGRESO V1.9.0 — subtareas en tareas y heatmap anual por categoría.
  * HTML define la estructura; este archivo gestiona estado, eventos,
  * validación, renderizado y comunicación con Supabase.
  */
@@ -84,6 +84,7 @@
   const missionTitle = habitTitle => `Completar ${habitTitle}`;
   const isHabitDoneThisPeriod = habit => state.habitLogs.some(log => log.habit_id === habit.id && log.is_success !== false && (habit.frequency === "weekly" ? log.period_start === currentWeekStart() : log.completed_on === todayISO()));
   const getHabitSteps = habitId => state.habitSteps.filter(step => step.habit_id === habitId).sort((a, b) => Number(a.sort_order) - Number(b.sort_order));
+  const getTaskSubtasks = task => Array.isArray(task?.subtasks) ? task.subtasks : [];
   const getMissionEligibleHabits = () => state.habits.filter(habit => (habit.habit_type || "positive") === "positive");
   const isHabitScheduledToday = habit => habit.frequency !== "weekdays" || ![0, 6].includes(new Date().getDay());
   const setNotice = (message, kind = "success") => {
@@ -288,8 +289,17 @@
     const stars = getStars(task.difficulty_stars ?? task.difficulty);
     const done = Boolean(task.completed_at);
     const archived = Boolean(task.archived_at);
+    const subtasks = getTaskSubtasks(task);
+    const completedSubtasks = subtasks.filter(step => Boolean(step.is_completed)).length;
     const completedStamp = done ? questCompletionStamp("MISIÓN COMPLETADA", fmtDateTime(task.completed_at)) : "";
     const ribbons = `<div class="quest-ribbon-group">${difficultyMarkup(stars, xpForTask(stars))}${categoryRibbon(category)}</div>`;
+    const subtasksMarkup = subtasks.length && !compact ? `<div class="task-subtasks">
+      <div class="task-subtasks-heading"><strong>Subtareas</strong><span>${completedSubtasks}/${subtasks.length} completadas</span></div>
+      <div class="task-subtasks-list">${subtasks.map((step, index) => `<label class="task-subtask ${step.is_completed ? "is-complete" : ""}">
+        <input type="checkbox" data-action="toggle-task-step" data-step-index="${index}" ${step.is_completed ? "checked" : ""} ${archived ? "disabled" : ""} aria-label="Marcar subtarea ${escapeHtml(step.title)}">
+        <span>${escapeHtml(step.title)}</span>
+      </label>`).join("")}</div>
+    </div>` : compact && subtasks.length ? `<div class="task-subtasks-compact">${completedSubtasks}/${subtasks.length} subtareas completadas</div>` : "";
     return `<article class="task-row quest-card category-themed ${done ? "is-complete" : ""} ${archived ? "is-archived" : ""}" style="${categoryStyle(category)}" data-task-id="${task.id}">
       <label class="check-wrap quest-checkbox"><input type="checkbox" data-action="toggle-task" ${done ? "checked" : ""} ${archived ? "disabled" : ""} aria-label="Completar misión ${escapeHtml(task.title)}"><span class="custom-check"></span></label>
       <div class="task-main quest-main">
@@ -298,6 +308,7 @@
         ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ""}
         ${completedStamp}
         <div class="task-meta"><span>${task.due_date ? `Objetivo: ${fmtDate(task.due_date)}` : "Sin fecha objetivo"}</span>${archived ? `<span class="muted">Archivada ${fmtDateTime(task.archived_at)}</span>` : ""}</div>
+        ${subtasksMarkup}
       </div>
       ${compact ? "" : `<div class="task-actions"><button class="icon-button" data-action="edit-task" title="Editar misión" aria-label="Editar misión">✎</button>${archived ? `<button class="icon-button" data-action="restore-task" title="Restaurar">↶</button>` : `<button class="icon-button" data-action="archive-task" title="Archivar">▣</button>`}<button class="icon-button danger-text" data-action="delete-task" title="Eliminar definitivamente">×</button></div>`}
     </article>`;
@@ -456,34 +467,58 @@
   }
 
   function renderCategoryHeatmap(habits) {
+    const today = todayISO();
     const currentWeek = currentWeekStart();
-    const currentDate = fromLocalISO(currentWeek);
+    const yearStart = addDaysISO(today, -364);
+    const firstWeekDate = weekStartFor(fromLocalISO(yearStart));
+    const firstWeek = toLocalISO(firstWeekDate);
     const dailyHabits = habits.filter(habit => habit.frequency !== "weekly");
     const weeklyHabits = habits.filter(habit => habit.frequency === "weekly");
+    const weekStarts = [];
+    for (let weekStart = firstWeek; weekStart <= currentWeek; weekStart = addDaysISO(weekStart, 7)) weekStarts.push(weekStart);
+    const weekCount = weekStarts.length;
+    const weekIndexFor = date => Math.floor((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${firstWeek}T00:00:00Z`)) / (7 * 24 * 60 * 60 * 1000));
+
+    const monthLabels = [];
+    const monthCursor = fromLocalISO(firstWeek);
+    monthCursor.setDate(1);
+    while (toLocalISO(monthCursor) <= today) {
+      const monthWeek = weekStartFor(monthCursor);
+      const columnIndex = Math.max(0, weekIndexFor(toLocalISO(monthWeek)));
+      const nextMonth = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1);
+      const nextMonthWeek = weekStartFor(nextMonth);
+      const nextColumnIndex = weekIndexFor(toLocalISO(nextMonthWeek));
+      const span = Math.max(1, Math.min(weekCount - columnIndex, nextColumnIndex - columnIndex));
+      const monthName = new Intl.DateTimeFormat("es-CL", { month: "short" }).format(monthCursor).replace(".", "");
+      monthLabels.push(`<span style="grid-column:${columnIndex + 1} / span ${span}">${escapeHtml(monthName)}</span>`);
+      monthCursor.setMonth(monthCursor.getMonth() + 1);
+    }
+
+    const monthMarkup = `<div class="category-heatmap-months" aria-hidden="true">${monthLabels.join("")}</div>`;
+    const legend = `<div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span></div>`;
 
     if (dailyHabits.length) {
-      const weeks = [];
-      for (let offset = 11; offset >= 0; offset -= 1) {
-        const monday = new Date(currentDate);
-        monday.setDate(monday.getDate() - offset * 7);
-        const weekStart = toLocalISO(monday);
+      const weeks = weekStarts.map((weekStart, weekIndex) => {
         const cells = [];
         for (let dayOffset = 0; dayOffset < 7; dayOffset += 1) {
           const dateISO = addDaysISO(weekStart, dayOffset);
-          const metrics = categoryDailyMetrics(dailyHabits, dateISO);
+          const inRange = dateISO >= yearStart && dateISO <= today;
+          const metrics = inRange ? categoryDailyMetrics(dailyHabits, dateISO) : { expected: 0, completed: 0 };
           const percent = metrics.expected ? Math.round((metrics.completed / metrics.expected) * 100) : null;
-          const level = dateISO === todayISO() && metrics.expected && metrics.completed === 0
+          const level = inRange && dateISO === today && metrics.expected && metrics.completed === 0
             ? "pending"
             : heatmapLevel(metrics.expected, metrics.completed);
-          const title = metrics.expected
-            ? `${fmtDate(dateISO)}: ${metrics.completed} de ${metrics.expected} hábitos completados (${percent}%).`
-            : `${fmtDate(dateISO)}: sin hábitos programados.`;
+          const title = !inRange
+            ? `${fmtDate(dateISO)}: fuera del período anual.`
+            : metrics.expected
+              ? `${fmtDate(dateISO)}: ${metrics.completed} de ${metrics.expected} hábitos completados (${percent}%).`
+              : `${fmtDate(dateISO)}: sin hábitos programados.`;
           cells.push(`<span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span>`);
         }
-        weeks.push(`<div class="category-heatmap-week" style="grid-column:${13 - offset};" role="group" aria-label="Semana del ${escapeHtml(fmtDate(weekStart))}" title="Semana del ${escapeHtml(fmtDate(weekStart))}">${cells.join("")}</div>`);
-      }
+        return `<div class="category-heatmap-week" style="grid-column:${weekIndex + 2};" role="group" aria-label="Semana del ${escapeHtml(fmtDate(weekStart))}">${cells.join("")}</div>`;
+      });
 
-      const todayMetrics = categoryDailyMetrics(dailyHabits, todayISO());
+      const todayMetrics = categoryDailyMetrics(dailyHabits, today);
       const todaySummary = todayMetrics.expected
         ? `Hoy: ${todayMetrics.completed}/${todayMetrics.expected} · ${Math.round((todayMetrics.completed / todayMetrics.expected) * 100)}%`
         : "Sin hábitos diarios programados hoy";
@@ -491,36 +526,35 @@
       const weeklySummary = weeklyHabits.length
         ? ` · Semanales: ${weeklyMetrics.completed}/${weeklyMetrics.expected}${weeklyMetrics.expected ? ` (${Math.round((weeklyMetrics.completed / weeklyMetrics.expected) * 100)}%)` : ""}`
         : "";
-      return `<div class="category-heatmap" aria-label="Heatmap diario de las últimas 12 semanas">
-        <div class="category-heatmap-top"><span>ACTIVIDAD · 12 SEMANAS</span><strong>${todaySummary}${weeklySummary}</strong></div>
-        <div class="category-heatmap-calendar"><div class="category-heatmap-day-labels" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>${weeks.join("")}</div>
-        <div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span></div>
+      return `<div class="category-heatmap" aria-label="Heatmap diario del último año">
+        <div class="category-heatmap-top"><span>ACTIVIDAD · ÚLTIMOS 365 DÍAS</span><strong>${todaySummary}${weeklySummary}</strong></div>
+        <div class="category-heatmap-calendar">${monthMarkup}<div class="category-heatmap-day-labels" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>${weeks.join("")}</div>
+        ${legend}
       </div>`;
     }
 
-    const weeks = [];
-    for (let offset = 11; offset >= 0; offset -= 1) {
-      const monday = new Date(currentDate);
-      monday.setDate(monday.getDate() - offset * 7);
-      const weekStart = toLocalISO(monday);
-      const week = { weekStart, ...categoryWeekMetrics(weeklyHabits, weekStart) };
-      const percent = week.expected ? Math.round((week.completed / week.expected) * 100) : null;
-      const level = week.weekStart === currentWeek && week.expected && week.completed === 0
+    const weeks = weekStarts.map((weekStart, weekIndex) => {
+      const metrics = categoryWeekMetrics(weeklyHabits, weekStart);
+      const inRange = weekStart <= currentWeek;
+      const percent = metrics.expected ? Math.round((metrics.completed / metrics.expected) * 100) : null;
+      const level = weekStart === currentWeek && metrics.expected && metrics.completed === 0
         ? "pending"
-        : heatmapLevel(week.expected, week.completed);
-      const title = week.expected
-        ? `Semana del ${fmtDate(week.weekStart)}: ${week.completed} de ${week.expected} hábitos semanales completados (${percent}%).`
-        : `Semana del ${fmtDate(week.weekStart)}: sin hábitos programados.`;
-      weeks.push(`<span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span>`);
-    }
+        : heatmapLevel(metrics.expected, metrics.completed);
+      const title = inRange
+        ? metrics.expected
+          ? `Semana del ${fmtDate(weekStart)}: ${metrics.completed} de ${metrics.expected} hábitos semanales completados (${percent}%).`
+          : `Semana del ${fmtDate(weekStart)}: sin hábitos semanales programados.`
+        : `Semana del ${fmtDate(weekStart)}: período futuro.`;
+      return `<div class="category-heatmap-week category-heatmap-week--weekly" style="grid-column:${weekIndex + 2};" role="group" aria-label="Semana del ${escapeHtml(fmtDate(weekStart))}"><span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span></div>`;
+    });
     const current = categoryWeekMetrics(weeklyHabits, currentWeek);
     const currentSummary = current.expected
       ? `Esta semana: ${current.completed}/${current.expected} · ${Math.round((current.completed / current.expected) * 100)}%`
       : "Sin hábitos semanales programados";
-    return `<div class="category-heatmap" aria-label="Heatmap semanal de las últimas 12 semanas">
-      <div class="category-heatmap-top"><span>ACTIVIDAD · 12 SEMANAS</span><strong>${currentSummary}</strong></div>
-      <div class="category-heatmap-cells">${weeks.join("")}</div>
-      <div class="category-heatmap-legend"><span>Menos</span><i data-level="0"></i><i data-level="2"></i><i data-level="3"></i><i data-level="5"></i><span>Más</span><i data-level="pending"></i><span>En curso</span></div>
+    return `<div class="category-heatmap" aria-label="Heatmap semanal del último año">
+      <div class="category-heatmap-top"><span>ACTIVIDAD · ÚLTIMAS 52 SEMANAS</span><strong>${currentSummary}</strong></div>
+      <div class="category-heatmap-calendar is-weekly">${monthMarkup}${weeks.join("")}</div>
+      ${legend}
     </div>`;
   }
 
@@ -1329,7 +1363,6 @@
   function renderAll() {
     renderTopbar(); renderCategoryOptions(); renderLevel(); renderDashboard(); renderTasks(); renderHabits(); renderProgress();
     renderHabitChartOptions();
-    renderHabitChart("#habit-chart", "#habit-chart-summary", "#habit-chart-range", "#habit-chart-habit", "#habit-chart-category");
     renderHabitChart("#dashboard-habit-chart", "#dashboard-habit-chart-summary", "#dashboard-chart-range", "#dashboard-chart-habit", "#dashboard-chart-category");
     renderMissionSummary(); renderMissions(); renderMissionOptions(); renderWeeklyReview(); renderDailyJournal();
   }
@@ -1342,6 +1375,7 @@
     $("#task-dialog-title").textContent = task ? "Editar tarea" : "Crear tarea";
     form.elements.title.value = task?.title || ""; form.elements.description.value = task?.description || "";
     form.elements.due_date.value = task?.due_date || ""; form.elements.category_id.value = task?.category_id || "";
+    form.elements.steps.value = getTaskSubtasks(task).map(step => step.title || "").join("\n");
     form.elements.difficulty_stars.value = String(getStars(task?.difficulty_stars ?? task?.difficulty));
     updateTaskXpHint(); openDialog("task-dialog");
   }
@@ -1507,16 +1541,54 @@
   }
 
   async function saveTask(event) {
-    event.preventDefault(); const form = event.currentTarget; const id = form.elements.id.value;
-    const stars = Number(form.elements.difficulty_stars.value); const payload = { user_id: state.user.id, title: form.elements.title.value.trim(), description: form.elements.description.value.trim(), due_date: form.elements.due_date.value || null, category_id: form.elements.category_id.value || null, difficulty_stars: stars, difficulty: legacyDifficultyForStars(stars) };
+    event.preventDefault();
+    const form = event.currentTarget;
+    const id = form.elements.id.value;
+    const stars = Number(form.elements.difficulty_stars.value);
+    const seenStepTitles = new Set();
+    const stepTitles = form.elements.steps.value.split(/\r?\n/).map(item => item.trim()).filter(title => {
+      const normalized = title.toLocaleLowerCase("es");
+      if (!title || seenStepTitles.has(normalized)) return false;
+      seenStepTitles.add(normalized);
+      return true;
+    });
+    if (stepTitles.length > 12) return setNotice("Una tarea puede tener como máximo 12 subtareas.", "error");
+    if (stepTitles.some(title => title.length > 120)) return setNotice("Cada subtarea debe tener como máximo 120 caracteres.", "error");
+    const existingTask = id ? state.tasks.find(task => task.id === id) : null;
+    const previousSteps = getTaskSubtasks(existingTask);
+    const subtasks = stepTitles.map((title, index) => {
+      const previous = previousSteps.find(step => String(step.title || "").toLocaleLowerCase("es") === title.toLocaleLowerCase("es"));
+      return { title, is_completed: Boolean(previous?.is_completed), sort_order: index };
+    });
+    const payload = {
+      user_id: state.user.id,
+      title: form.elements.title.value.trim(),
+      description: form.elements.description.value.trim(),
+      due_date: form.elements.due_date.value || null,
+      category_id: form.elements.category_id.value || null,
+      difficulty_stars: stars,
+      difficulty: legacyDifficultyForStars(stars),
+      subtasks
+    };
     if (!payload.title) return;
-    const button = $("#task-save-button"); button.disabled = true;
+    const button = $("#task-save-button");
+    button.disabled = true;
     try {
-      const result = id ? await db.from("personal_tasks").update(payload).eq("id", id).select().single() : await db.from("personal_tasks").insert(payload).select().single();
+      const result = id
+        ? await db.from("personal_tasks").update(payload).eq("id", id).select().single()
+        : await db.from("personal_tasks").insert(payload).select().single();
       if (result.error) throw result.error;
-      closeDialog("task-dialog"); setNotice(id ? "Tarea actualizada." : "Tarea creada."); await loadData();
-    } catch (error) { handleError(error); } finally { button.disabled = false; }
+      form.elements.id.value = result.data.id;
+      closeDialog("task-dialog");
+      setNotice(id ? "Tarea actualizada." : "Tarea creada.");
+      await loadData();
+    } catch (error) {
+      handleError(error);
+    } finally {
+      button.disabled = false;
+    }
   }
+
   function openCategory(category = null) {
     const form = $("#category-form");
     const dialog = $("#category-dialog");
@@ -1639,6 +1711,23 @@
       await loadData();
     } catch (error) { handleError(error); await loadData(); }
   }
+  async function toggleTaskSubtask(task, index, isCompleted) {
+    const currentSteps = getTaskSubtasks(task);
+    if (!Number.isInteger(index) || index < 0 || index >= currentSteps.length) return;
+    const subtasks = currentSteps.map((step, stepIndex) => ({
+      ...step,
+      is_completed: stepIndex === index ? Boolean(isCompleted) : Boolean(step.is_completed),
+      sort_order: stepIndex
+    }));
+    try {
+      const { error } = await db.from("personal_tasks").update({ subtasks }).eq("id", task.id);
+      if (error) throw error;
+      await loadData();
+    } catch (error) {
+      handleError(error);
+      await loadData();
+    }
+  }
   function completeHabit(habit) { openHabitLog(habit); }
   async function archiveTask(task) {
     try { const { error } = await db.from("personal_tasks").update({ archived_at: new Date().toISOString() }).eq("id", task.id); if (error) throw error; setNotice("Tarea archivada."); await loadData(); }
@@ -1725,11 +1814,20 @@
     });
     $("#habit-list").addEventListener("click", handleHabitAction);
     $("#dashboard-task-list").addEventListener("change", event => { const checkbox = event.target.closest('[data-action="toggle-task"]'); if (checkbox) { const row = checkbox.closest("[data-task-id]"); const task = state.tasks.find(item => item.id === row.dataset.taskId); if (task) toggleTask(task); } });
-    $("#task-list").addEventListener("change", event => { const checkbox = event.target.closest('[data-action="toggle-task"]'); if (checkbox) { const row = checkbox.closest("[data-task-id]"); const task = state.tasks.find(item => item.id === row.dataset.taskId); if (task) toggleTask(task); } });
+    $("#task-list").addEventListener("change", event => {
+      const row = event.target.closest("[data-task-id]");
+      if (!row) return;
+      const task = state.tasks.find(item => item.id === row.dataset.taskId);
+      if (!task) return;
+      const subtaskCheckbox = event.target.closest('[data-action="toggle-task-step"]');
+      if (subtaskCheckbox) {
+        toggleTaskSubtask(task, Number(subtaskCheckbox.dataset.stepIndex), subtaskCheckbox.checked);
+        return;
+      }
+      const checkbox = event.target.closest('[data-action="toggle-task"]');
+      if (checkbox) toggleTask(task);
+    });
     $("#dashboard-habit-list").addEventListener("click", handleHabitAction);
-    $("#habit-chart-range").addEventListener("change", () => renderHabitChart("#habit-chart", "#habit-chart-summary", "#habit-chart-range", "#habit-chart-habit", "#habit-chart-category"));
-    $("#habit-chart-habit").addEventListener("change", () => renderHabitChart("#habit-chart", "#habit-chart-summary", "#habit-chart-range", "#habit-chart-habit", "#habit-chart-category"));
-    $("#habit-chart-category").addEventListener("change", () => { renderHabitChartOptions(); renderHabitChart("#habit-chart", "#habit-chart-summary", "#habit-chart-range", "#habit-chart-habit", "#habit-chart-category"); });
     $("#dashboard-chart-range").addEventListener("change", () => renderHabitChart("#dashboard-habit-chart", "#dashboard-habit-chart-summary", "#dashboard-chart-range", "#dashboard-chart-habit", "#dashboard-chart-category"));
     $("#dashboard-chart-habit").addEventListener("change", () => renderHabitChart("#dashboard-habit-chart", "#dashboard-habit-chart-summary", "#dashboard-chart-range", "#dashboard-chart-habit", "#dashboard-chart-category"));
     $("#dashboard-chart-category").addEventListener("change", () => { renderHabitChartOptions(); renderHabitChart("#dashboard-habit-chart", "#dashboard-habit-chart-summary", "#dashboard-chart-range", "#dashboard-chart-habit", "#dashboard-chart-category"); });

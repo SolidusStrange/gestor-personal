@@ -91,17 +91,10 @@
 
     <section id="habits-view" class="view" hidden>
       <div class="section-heading"><div><div class="eyebrow">CONSTANCIA</div><h2>Hábitos</h2><p class="muted">Revisa la constancia por categoría y mantén rachas adaptadas a la frecuencia de cada hábito.</p></div><div class="action-row"><button type="button" class="secondary" id="create-category-habit-open" data-open-category>+ Categoría</button><button class="primary" data-open-habit>+ Crear hábito</button></div></div>
-      <div class="info-strip">Los heatmaps muestran el cumplimiento por categoría durante las últimas 12 semanas: rojo para un porcentaje bajo y verde para uno alto. Los hábitos semanales se miden por semana y aparecen por separado. Cada hábito también tiene una racha actual, un récord personal y pequeños hitos; los días no programados no cortan la racha.</div>
+      <div class="info-strip">Los heatmaps muestran tu actividad por categoría durante los últimos 365 días, en un calendario anual al estilo Anki. Cada columna representa una semana y cada cuadro un día: rojo indica un cumplimiento bajo y verde uno alto. Los hábitos semanales se resumen por separado. Cada hábito también conserva su racha actual, récord personal e hitos; los días no programados no cortan la racha.</div>
       <div class="filter-row habit-filter-row"><select id="habit-category-filter" aria-label="Filtrar hábitos por categoría"><option value="all">Todas las categorías</option></select></div>
       <div id="habit-list" class="habit-grid"></div>
-      <article class="panel habit-chart-panel">
-        <div class="panel-heading habit-chart-heading"><div><h3>Cumplimiento de hábitos</h3><p class="muted">Evolución semanal de los hábitos que tenías programados.</p></div>
-          <div class="habit-chart-controls"><label class="chart-range-label" for="habit-chart-category">Categoría<select id="habit-chart-category" aria-label="Categoría del gráfico"><option value="all">Todas las categorías</option></select></label><label class="chart-range-label" for="habit-chart-habit">Hábito<select id="habit-chart-habit" aria-label="Hábito del gráfico"><option value="all">Todos los hábitos</option></select></label><label class="chart-range-label" for="habit-chart-range">Período<select id="habit-chart-range" aria-label="Período del gráfico"><option value="4">4 semanas</option><option value="8" selected>8 semanas</option><option value="12">12 semanas</option></select></label></div>
-        </div>
-        <div id="habit-chart-summary" class="chart-summary">Aún no hay registros suficientes.</div>
-        <div id="habit-chart" class="habit-chart" aria-live="polite"></div>
-        <div class="chart-footnote">El porcentaje considera la frecuencia de cada hábito: diaria, de lunes a viernes o semanal.</div>
-      </article>
+
     </section>
 
     <section id="missions-view" class="view" hidden>
@@ -176,6 +169,10 @@
   <input type="hidden" name="id">
   <label>Nombre de la tarea<input name="title" maxlength="120" required placeholder="Ej. Estudiar estructuras de datos"></label>
   <label>Descripción <span class="muted">(opcional)</span><textarea name="description" rows="2" maxlength="500" placeholder="Agrega algún detalle o contexto"></textarea></label>
+  <label>Subtareas <span class="muted">(opcional, una por línea; máximo 12)</span><textarea name="steps" id="task-steps" rows="4" maxlength="1600" placeholder="Revisar apuntes
+Resolver ejercicios
+Repasar errores"></textarea></label>
+  <p class="hint task-steps-hint">Podrás marcar cada subtarea desde la tarjeta de la tarea. Al editarla, se conserva el avance de las subtareas que mantengan el mismo nombre.</p>
   <div class="form-grid"><label>Fecha objetivo<input name="due_date" type="date"></label><label>Categoría<select name="category_id" id="task-category"><option value="">Sin categoría</option></select></label></div>
   <label>Dificultad de la misión<select name="difficulty_stars" id="task-difficulty"><option value="1">★☆☆☆☆ · 1 estrella · 10 XP</option><option value="2">★★☆☆☆ · 2 estrellas · 15 XP</option><option value="3" selected>★★★☆☆ · 3 estrellas · 20 XP</option><option value="4">★★★★☆ · 4 estrellas · 35 XP</option><option value="5">★★★★★ · 5 estrellas · 50 XP</option></select></label>
   <p class="hint" id="task-xp-hint">Al completar esta tarea recibirás 20 XP. Se otorgan una sola vez.</p>

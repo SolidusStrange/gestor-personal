@@ -1,11 +1,11 @@
-# Mi Progreso V1.6
+# Mi Progreso V1.9.0
 
 Aplicación estática HTML/CSS/JavaScript conectada a Supabase Auth, PostgreSQL y Storage. Esta versión incorpora categorías compartidas entre tareas y hábitos, color personalizado por categoría y filtros analíticos.
 
-## Instalar V1.6
+## Instalar V1.9.0
 
 1. Haz una copia de seguridad del repositorio actual.
-2. En Supabase → SQL Editor, ejecuta `01_migration_v1_6.sql` una sola vez. No vuelvas a ejecutar las migraciones V1.2–V1.5.
+2. Ejecuta las migraciones SQL que correspondan a la versión que ya tienes instalada. Para habilitar las subtareas nuevas, ejecuta `02_migration_task_subtasks.sql` una sola vez en Supabase → SQL Editor.
 3. Reemplaza `index.html`, `app.js` y `styles.css` en la raíz del repositorio.
 4. Conserva tu `supabase-config.js` real y los archivos actuales de autenticación, tema y login.
 5. Haz commit y push a `main`.
@@ -34,11 +34,11 @@ Las categorías pueden utilizarse tanto en tareas como en hábitos. En el formul
 
 ### Gráficos
 
-Los gráficos de Resumen y Hábitos permiten filtrar por categoría, hábito y período de 4, 8 o 12 semanas. Cuando se filtra una categoría (o un hábito con categoría asignada), la línea del gráfico utiliza ese color para relacionar los datos con el grupo seleccionado. “Todas las categorías” incluye todos los hábitos; “Sin categoría” permite revisar los hábitos aún no clasificados. Si se elige una categoría, el selector de hábito muestra únicamente los hábitos de esa categoría.
+El gráfico de Resumen permite filtrar por categoría, hábito y período de 4, 8 o 12 semanas. La pestaña Hábitos utiliza los heatmaps anuales y las rachas por hábito en lugar de mostrar un segundo gráfico de cumplimiento. Cuando se filtra una categoría (o un hábito con categoría asignada), la línea del gráfico utiliza ese color para relacionar los datos con el grupo seleccionado. “Todas las categorías” incluye todos los hábitos; “Sin categoría” permite revisar los hábitos aún no clasificados. Si se elige una categoría, el selector de hábito muestra únicamente los hábitos de esa categoría.
 
 ## Migración SQL
 
-`01_migration_v1_6.sql` es incremental y no destructiva. Añade `category_id` a `personal_habits`, crea una clave foránea con `ON DELETE SET NULL`, un índice y un trigger que impide asociar un hábito a una categoría de otro usuario. No modifica XP, misiones, logros, avatar ni revisiones semanales.
+`02_migration_task_subtasks.sql` es la migración incremental para esta actualización. Añade una columna JSONB a `personal_tasks` y no modifica las tareas, los XP, las misiones, los logros ni el historial existentes. Las migraciones de versiones anteriores deben mantenerse aplicadas según la versión que ya tengas instalada.
 
 Las categorías se almacenan en `public.personal_categories`, una tabla que ya existía. El color ya se guardaba en esa tabla para tareas; esta versión agrega el mismo uso a los hábitos. Los hábitos que ya existían quedan sin categoría hasta que se editen.
 
@@ -49,6 +49,29 @@ Las categorías se almacenan en `public.personal_categories`, una tabla que ya e
 - El trigger valida en PostgreSQL la relación entre el usuario del hábito y la categoría.
 - `supabase-config.js` debe contener únicamente Project URL y publishable key. Nunca publiques `sb_secret`, `service_role` ni la contraseña de PostgreSQL.
 
-## Validación realizada
+## Validación y migración
 
-Se revisaron sintaxis de JavaScript, estructura HTML, IDs duplicados, referencias estáticas de selectores, parser CSS e integridad del ZIP. La migración no se ha ejecutado contra tu base real; haz primero una copia de seguridad y ejecuta el script en Supabase.
+La sintaxis JavaScript, el marcado HTML, los IDs y el parser CSS se validan al preparar esta entrega. La migración SQL no se ha ejecutado contra tu base real; haz primero una copia de seguridad y ejecútala en Supabase antes de publicar la nueva versión.
+
+
+## Actualización: subtareas y heatmap anual
+
+Antes de publicar esta versión:
+
+1. Haz una copia de seguridad de tu base de datos.
+2. En Supabase → SQL Editor, ejecuta `02_migration_task_subtasks.sql` una sola vez. La migración agrega `subtasks` a `personal_tasks` con valor inicial `[]`; las tareas existentes se conservan.
+3. Reemplaza `index.html`, `app.js` y `styles.css` por los archivos de esta versión.
+4. Publica los cambios y recarga la aplicación con `Ctrl + F5`.
+
+### Tareas con subtareas
+
+- El formulario permite agregar hasta 12 subtareas, una por línea.
+- Las subtareas aparecen en la tarjeta de cada tarea y se pueden marcar individualmente.
+- El avance se guarda en Supabase junto con la tarea.
+- Al editar una tarea, se mantiene el estado de las subtareas que conservan el mismo nombre. Las subtareas nuevas comienzan sin marcar.
+
+### Hábitos y heatmap
+
+- Se elimina el gráfico independiente de “Cumplimiento de hábitos” de la pestaña Hábitos.
+- El heatmap por categoría muestra los últimos 365 días, distribuidos en columnas semanales y usando todo el ancho disponible.
+- Se mantienen las rachas por hábito y el análisis gráfico del Resumen.
