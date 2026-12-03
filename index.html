@@ -2,12 +2,12 @@
 <html lang="es" data-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f3f5f7"><title>Mi Progreso V1.8.1 · Aventura personal</title>
+  <meta name="theme-color" content="#f3f5f7"><title>Mi Progreso V1.10.0 · Aventura personal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.8.1">
+  <link rel="stylesheet" href="styles.css?v=1.10.0">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script><script src="theme.js" defer></script><script src="app.js?v=1.8.1" defer></script>
+  <script src="supabase-config.js"></script><script src="theme.js" defer></script><script src="app.js?v=1.10.0" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -17,6 +17,7 @@
     <nav>
       <button class="nav-item active" data-view="dashboard"><span class="nav-icon">▦</span><span>Resumen</span></button>
       <button class="nav-item" data-view="tasks"><span class="nav-icon">✓</span><span>Tareas</span></button>
+      <button class="nav-item" data-view="projects"><span class="nav-icon">◆</span><span>Proyectos</span></button>
       <button class="nav-item" data-view="habits"><span class="nav-icon">↻</span><span>Hábitos</span></button>
       <button class="nav-item" data-view="missions"><span class="nav-icon">⚑</span><span>Misiones</span></button>
       <button class="nav-item" data-view="progress"><span class="nav-icon">✧</span><span>Experiencia</span></button>
@@ -41,6 +42,7 @@
             </div>
           </div>
           <div class="dashboard-level-progress"><div><span id="dashboard-level-caption">Progreso al siguiente nivel</span><strong id="dashboard-level-count">0 / 100 XP</strong></div><div class="progress-track"><div id="dashboard-level-progress" class="progress-fill"></div></div></div>
+          <div class="dashboard-category-skills"><div class="dashboard-category-skills-heading"><strong>Habilidades por categoría</strong><button class="text-button" data-view-link="progress">Ver todas</button></div><div id="dashboard-category-skills" class="category-skill-list compact"></div></div>
           <div class="dashboard-profile-footer"><span id="dashboard-profile-xp">0 XP acumulados</span><button class="text-button" data-view-link="progress">Editar perfil y ver rangos →</button></div>
         </article>
         <article class="panel dashboard-featured-achievements">
@@ -89,6 +91,14 @@
       <div class="category-manager panel"><div class="panel-heading"><div><h3>Tus categorías</h3><p class="muted">Las categorías pueden compartirse entre tareas y hábitos. El color se aplica a sus tarjetas.</p></div><button class="secondary small" type="button" data-open-category>+ Nueva categoría</button></div><div class="category-strip" id="category-strip"></div></div>
     </section>
 
+
+    <section id="projects-view" class="view" hidden>
+      <div class="section-heading"><div><div class="eyebrow">DESAFÍOS DE LARGO PLAZO</div><h2>Proyectos</h2><p class="muted">Divide objetivos importantes en etapas. Cada etapa entrega XP y completar el proyecto otorga una recompensa adicional.</p></div><button class="primary" id="project-create-open">+ Crear proyecto</button></div>
+      <div class="project-principle-note"><strong>Progreso con propósito:</strong> asigna una categoría, define etapas concretas y elige una dificultad. La experiencia de las etapas se suma a tu nivel global y al nivel de esa categoría. La categoría y la dificultad quedan fijadas al ganar la primera XP; las recompensas ya entregadas no se pueden alterar y el cierre se paga una sola vez.</div>
+      <div class="project-overview-strip"><span><strong id="project-overview-count">0</strong> proyectos</span><span><strong id="project-overview-active">0</strong> en curso</span><span><strong id="project-overview-xp">0 XP</strong> ganados en proyectos</span></div>
+      <div id="project-list" class="project-grid"></div>
+    </section>
+
     <section id="habits-view" class="view" hidden>
       <div class="section-heading"><div><div class="eyebrow">CONSTANCIA</div><h2>Hábitos</h2><p class="muted">Revisa la constancia por categoría y mantén rachas adaptadas a la frecuencia de cada hábito.</p></div><div class="action-row"><button type="button" class="secondary" id="create-category-habit-open" data-open-category>+ Categoría</button><button class="primary" data-open-habit>+ Crear hábito</button></div></div>
       <div class="info-strip">Los heatmaps muestran tu actividad por categoría durante los últimos 365 días, en un calendario anual al estilo Anki. Cada columna representa una semana y cada cuadro un día: rojo indica un cumplimiento bajo y verde uno alto. Los hábitos semanales se resumen por separado. Cada hábito también conserva su racha actual, récord personal e hitos; los días no programados no cortan la racha.</div>
@@ -110,7 +120,8 @@
 
     <section id="progress-view" class="view" hidden>
       <div class="section-heading"><div><div class="eyebrow">TU RECORRIDO</div><h2>Experiencia</h2><p class="muted">Un historial de las acciones que te ayudan a avanzar.</p></div></div>
-      <div class="hero-grid progress-summary"><article class="panel"><div class="eyebrow">EXPERIENCIA ACUMULADA</div><div class="big-xp" id="progress-xp-total">0 XP</div><div class="muted" id="progress-level-caption">Nivel 1</div></article><article class="panel"><div class="eyebrow">TAREAS</div><div class="stat-number" id="progress-task-count">0</div><div class="stat-label">Completadas</div></article><article class="panel"><div class="eyebrow">HÁBITOS</div><div class="stat-number" id="progress-habit-count">0</div><div class="stat-label">Registros realizados</div></article></div>
+      <div class="hero-grid progress-summary"><article class="panel"><div class="eyebrow">EXPERIENCIA ACUMULADA</div><div class="big-xp" id="progress-xp-total">0 XP</div><div class="muted" id="progress-level-caption">Nivel 1</div></article><article class="panel"><div class="eyebrow">TAREAS</div><div class="stat-number" id="progress-task-count">0</div><div class="stat-label">Completadas</div></article><article class="panel"><div class="eyebrow">HÁBITOS</div><div class="stat-number" id="progress-habit-count">0</div><div class="stat-label">Registros realizados</div></article><article class="panel"><div class="eyebrow">PROYECTOS</div><div class="stat-number" id="progress-project-count">0</div><div class="stat-label">Proyectos creados</div></article></div>
+      <article class="panel category-skills-panel"><div class="panel-heading"><div><h3>Habilidades</h3><p class="muted">Cada categoría desarrolla su propio nivel. La XP también cuenta para tu nivel global.</p></div><span class="muted">Niveles independientes</span></div><div id="progress-category-skills" class="category-skill-list"></div></article>
       <div class="progress-customization-grid">
         <article class="panel avatar-panel"><div class="avatar-profile-row"><div id="profile-avatar-preview" class="profile-avatar-large"><img id="profile-avatar-image" alt="" hidden><span class="avatar-default" aria-hidden="true"></span></div><div><div class="eyebrow">TU IDENTIDAD</div><h3>Imagen de perfil</h3><p class="muted">Usa una imagen propia o conserva el avatar predeterminado. Solo tu cuenta puede gestionar el archivo.</p></div></div>
           <div class="avatar-upload-controls"><input id="avatar-file" class="avatar-file-input" type="file" accept="image/png,image/jpeg,image/webp"><label class="primary avatar-upload-label" for="avatar-file">Subir imagen</label><button id="avatar-remove" class="secondary" type="button">Usar avatar predeterminado</button></div>
@@ -177,6 +188,19 @@ Repasar errores"></textarea></label>
   <label>Dificultad de la misión<select name="difficulty_stars" id="task-difficulty"><option value="1">★☆☆☆☆ · 1 estrella · 10 XP</option><option value="2">★★☆☆☆ · 2 estrellas · 15 XP</option><option value="3" selected>★★★☆☆ · 3 estrellas · 20 XP</option><option value="4">★★★★☆ · 4 estrellas · 35 XP</option><option value="5">★★★★★ · 5 estrellas · 50 XP</option></select></label>
   <p class="hint" id="task-xp-hint">Al completar esta tarea recibirás 20 XP. Se otorgan una sola vez.</p>
   <div class="modal-actions"><button type="button" class="secondary" data-close="task-dialog">Cancelar</button><button type="submit" class="primary" id="task-save-button">Guardar tarea</button></div>
+</form></dialog>
+
+<dialog id="project-dialog" class="modal project-modal"><form id="project-form">
+  <div class="modal-heading"><div><div class="eyebrow">DESAFÍO DE LARGO PLAZO</div><h2 id="project-dialog-title">Crear proyecto</h2></div><button type="button" class="icon-button" data-close="project-dialog" aria-label="Cerrar">✕</button></div>
+  <input type="hidden" name="id">
+  <label>Nombre del proyecto<input name="title" maxlength="120" required placeholder="Ej. Crear una página de gestión"></label>
+  <label>Descripción <span class="muted">(opcional)</span><textarea name="description" rows="2" maxlength="1000" placeholder="Qué quieres construir o conseguir"></textarea></label>
+  <div class="form-grid"><label>Categoría<select name="category_id" id="project-category"><option value="">Sin categoría</option></select></label><label>Dificultad<select name="difficulty_tier" id="project-difficulty"><option value="standard" data-bonus="100">Proyecto · 100 XP</option><option value="advanced" selected data-bonus="250">Avanzado · 250 XP</option><option value="expert" data-bonus="500">Experto · 500 XP</option><option value="legendary" data-bonus="1000">Legendario · 1.000 XP</option></select></label></div>
+  <label>Recompensa al finalizar<input name="completion_xp" id="project-completion-xp" type="number" min="1" max="10000" step="1" value="250" required><small class="muted">Se entrega además de la XP de las etapas, solo la primera vez que completas el proyecto.</small></label>
+  <div class="project-step-editor-heading"><div><strong>Etapas del proyecto</strong><small class="muted">Cada etapa tiene su propia recompensa de XP.</small></div><button type="button" class="secondary small" id="project-step-add">+ Añadir etapa</button></div>
+  <div id="project-steps-editor" class="project-steps-editor"></div>
+  <p class="hint" id="project-xp-preview">XP de etapas + recompensa final.</p>
+  <div class="modal-actions"><button type="button" class="secondary" data-close="project-dialog">Cancelar</button><button type="submit" class="primary" id="project-save-button">Guardar proyecto</button></div>
 </form></dialog>
 
 <dialog id="category-dialog" class="modal"><form id="category-form"><div class="modal-heading"><div><div class="eyebrow">ORGANIZA TUS ÁREAS</div><h2 id="category-dialog-title">Nueva categoría</h2></div><button type="button" class="icon-button" data-close="category-dialog" aria-label="Cerrar">✕</button></div><input type="hidden" name="id"><label>Nombre<input name="name" maxlength="45" required placeholder="Ej. Estudio, Salud, Hogar"></label><label>Color de la categoría<div class="category-color-field"><input name="color" id="category-color" type="color" value="#6e9d91" aria-label="Elegir color de categoría"><span class="muted">Este color identificará sus tareas, hábitos y gráficos.</span></div></label><div class="modal-actions"><button type="button" class="secondary" data-close="category-dialog">Cancelar</button><button type="submit" class="primary">Guardar categoría</button></div></form></dialog>

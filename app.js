@@ -1,5 +1,5 @@
 /*
- * MI PROGRESO V1.9.0 — subtareas en tareas y heatmap anual por categoría.
+ * MI PROGRESO V1.10.0 — habilidades por categoría y proyectos por etapas.
  * HTML define la estructura; este archivo gestiona estado, eventos,
  * validación, renderizado y comunicación con Supabase.
  */
@@ -47,7 +47,7 @@
   ];
   const AVATAR_BUCKET = "mi-progreso-avatars";
   const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
-  const state = { user: null, categories: [], tasks: [], habits: [], habitSteps: [], habitLogs: [], habitLogSteps: [], xpEvents: [], missionTemplates: [], missionWeeks: [], achievements: [], weeklyReviews: [], dailyJournalEntries: [], journalSelectedDate: null, reviewWeekStart: null, avatarUrl: null, currentLoggingHabitId: null, recentlyUpdatedHabitId: null, view: "dashboard", loading: false };
+  const state = { user: null, categories: [], tasks: [], projects: [], projectSteps: [], habits: [], habitSteps: [], habitLogs: [], habitLogSteps: [], xpEvents: [], missionTemplates: [], missionWeeks: [], achievements: [], weeklyReviews: [], dailyJournalEntries: [], journalSelectedDate: null, reviewWeekStart: null, avatarUrl: null, currentLoggingHabitId: null, recentlyUpdatedHabitId: null, view: "dashboard", loading: false };
 
   const todayISO = () => {
     const d = new Date(); const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -118,6 +118,8 @@
     const results = await Promise.all([
       db.from("personal_categories").select("*").order("sort_order").order("name"),
       db.from("personal_tasks").select("*").order("sort_order").order("created_at", { ascending: false }),
+      db.from("personal_projects").select("*").order("sort_order").order("created_at", { ascending: false }),
+      db.from("personal_project_steps").select("*").order("sort_order"),
       db.from("personal_habits").select("*").eq("is_active", true).order("created_at", { ascending: false }),
       db.from("personal_habit_steps").select("*").order("sort_order"),
       db.from("personal_habit_logs").select("*").order("completed_on", { ascending: false }),
@@ -130,14 +132,14 @@
       db.from("personal_daily_journal").select("*").order("entry_date", { ascending: false }).limit(120)
     ]);
     for (const result of results) if (result.error) throw result.error;
-    [state.categories, state.tasks, state.habits, state.habitSteps, state.habitLogs, state.habitLogSteps, state.xpEvents, state.missionTemplates, state.missionWeeks, state.achievements, state.weeklyReviews, state.dailyJournalEntries] = results.map(result => result.data || []);
+    [state.categories, state.tasks, state.projects, state.projectSteps, state.habits, state.habitSteps, state.habitLogs, state.habitLogSteps, state.xpEvents, state.missionTemplates, state.missionWeeks, state.achievements, state.weeklyReviews, state.dailyJournalEntries] = results.map(result => result.data || []);
     setCloud("Sincronizado", true);
     renderAll();
   }
 
   function setView(view) {
     state.view = view;
-    const titles = { dashboard: "Resumen", tasks: "Tareas", habits: "Hábitos", missions: "Misiones", progress: "Experiencia", review: "Diario y revisión" };
+    const titles = { dashboard: "Resumen", tasks: "Tareas", projects: "Proyectos", habits: "Hábitos", missions: "Misiones", progress: "Experiencia", review: "Diario y revisión" };
     $$(".view").forEach(section => { section.hidden = section.id !== `${view}-view`; });
     $$(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.view === view));
     $("#page-title").textContent = titles[view] || "Resumen";
@@ -194,7 +196,7 @@
 
   function renderCategoryOptions() {
     const categoryOptions = `<option value="">Sin categoría</option>` + state.categories.map(cat => `<option value="${cat.id}">${escapeHtml(cat.name)}</option>`).join("");
-    for (const selector of ["#task-category", "#habit-category"]) {
+    for (const selector of ["#task-category", "#habit-category", "#project-category"]) {
       const select = $(selector);
       if (!select) continue;
       const current = select.value;
@@ -249,6 +251,34 @@
     return { level, inLevel, needed, percent: Math.min(100, (inLevel / needed) * 100), rankIndex, rank: RANKS[rankIndex], nextRank: RANKS[rankIndex + 1] || null };
   }
 
+  function getCategoryProgress(category) {
+    const xp = state.xpEvents
+      .filter(event => event.category_id === category.id)
+      .reduce((sum, event) => sum + Number(event.xp_amount || 0), 0);
+    return { xp: Math.max(0, xp), progression: getProgression(Math.max(0, xp)) };
+  }
+
+  function renderCategorySkillBars(selector, compact = false) {
+    const host = $(selector);
+    if (!host) return;
+    const rows = state.categories.map(category => ({ category, ...getCategoryProgress(category) }))
+      .sort((a, b) => b.xp - a.xp || a.category.name.localeCompare(b.category.name, "es"));
+    if (!rows.length) {
+      host.innerHTML = `<div class="empty-state compact-empty">Crea categorías como Cocina o Programación para desarrollar habilidades independientes.</div>`;
+      return;
+    }
+    const visible = compact ? rows.slice(0, 4) : rows;
+    host.innerHTML = visible.map(({ category, xp, progression }) => `
+      <div class="category-skill-row" style="--skill-color:${escapeHtml(category.color || DEFAULT_CATEGORY_COLOR)}">
+        <div class="category-skill-top"><span class="category-skill-name"><i></i><strong>${escapeHtml(category.name)}</strong></span><span class="category-skill-level">Nivel ${progression.level}</span></div>
+        <div class="category-skill-track"><span style="width:${progression.percent}%"></span></div>
+        <div class="category-skill-meta"><span>${xp.toLocaleString("es-CL")} XP</span><span>${progression.inLevel}/${progression.needed} XP al siguiente nivel</span></div>
+      </div>`).join("");
+    if (compact && rows.length > visible.length) {
+      host.insertAdjacentHTML("beforeend", `<button class="category-skill-more" type="button" data-view-link="progress">+ ${rows.length - visible.length} categorías más</button>`);
+    }
+  }
+
   function renderRankLadder(progression) {
     if (!$("#rank-ladder")) return;
     $("#current-rank-label").innerHTML = `${progression.rank.symbol} ${progression.rank.name}`;
@@ -282,6 +312,7 @@
     setText("#progress-xp-total", `${total} XP`);
     setText("#progress-level-caption", `Nivel ${progression.level} · ${progression.inLevel}/${progression.needed} XP hacia el siguiente nivel`);
     renderRankLadder(progression);
+    renderCategorySkillBars("#dashboard-category-skills", true);
     return total;
   }
   function taskRow(task, compact = false) {
@@ -346,6 +377,7 @@
     $("#dashboard-level-caption").textContent = progression.nextRank ? `Progreso hacia el nivel ${progression.level + 1}` : "Nivel máximo alcanzado";
     $("#dashboard-level-count").textContent = `${progression.inLevel} / ${progression.needed} XP`;
     $("#dashboard-level-progress").style.width = `${progression.percent}%`;
+    renderCategorySkillBars("#dashboard-category-skills", true);
 
     $("#dashboard-stat-tasks").textContent = taskEvents.length.toLocaleString("es-CL");
     $("#dashboard-stat-tasks-note").textContent = "Completadas y registradas";
@@ -962,17 +994,218 @@
     } finally { setAvatarBusy(false); }
   }
 
+  const PROJECT_TIER_LABELS = {
+    standard: "Proyecto", advanced: "Avanzado", expert: "Experto", legendary: "Legendario"
+  };
+
+  function getProjectSteps(projectId) {
+    return state.projectSteps.filter(step => step.project_id === projectId)
+      .sort((a, b) => Number(a.sort_order) - Number(b.sort_order));
+  }
+
+  function renderProjects() {
+    const host = $("#project-list");
+    if (!host) return;
+    const projectXp = state.xpEvents.filter(event => ["project_step", "project_completion"].includes(event.source_type))
+      .reduce((sum, event) => sum + Number(event.xp_amount || 0), 0);
+    const activeCount = state.projects.filter(project => {
+      const steps = getProjectSteps(project.id);
+      return !steps.length || steps.some(step => !step.completed_at);
+    }).length;
+    $("#project-overview-count").textContent = state.projects.length.toLocaleString("es-CL");
+    $("#project-overview-active").textContent = activeCount.toLocaleString("es-CL");
+    $("#project-overview-xp").textContent = `${projectXp.toLocaleString("es-CL")} XP`;
+
+    const sorted = [...state.projects].sort((a, b) => {
+      const aDone = getProjectSteps(a.id).every(step => Boolean(step.completed_at));
+      const bDone = getProjectSteps(b.id).every(step => Boolean(step.completed_at));
+      return Number(aDone) - Number(bDone) || new Date(b.created_at) - new Date(a.created_at);
+    });
+    host.innerHTML = sorted.map(project => {
+      const category = state.categories.find(item => item.id === project.category_id) || null;
+      const steps = getProjectSteps(project.id);
+      const completed = steps.filter(step => Boolean(step.completed_at)).length;
+      const allDone = steps.length > 0 && completed === steps.length;
+      const percent = steps.length ? Math.round((completed / steps.length) * 100) : 0;
+      const stepIds = new Set(steps.map(step => step.id));
+      const earnedStepXp = state.xpEvents
+        .filter(event => event.source_type === "project_step" && stepIds.has(event.source_id))
+        .reduce((sum, event) => sum + Number(event.xp_amount || 0), 0);
+      const rewardClaimed = Boolean(project.bonus_awarded_at);
+      const totalPossible = steps.reduce((sum, step) => sum + Number(step.xp_reward || 0), 0) + Number(project.completion_xp || 0);
+      const stepMarkup = steps.map(step => `<label class="project-step-row ${step.completed_at ? "is-complete" : ""}">
+        <input type="checkbox" data-project-step="${step.id}" data-project-id="${project.id}" ${step.completed_at ? "checked" : ""}>
+        <span class="project-step-copy"><strong>${escapeHtml(step.title)}</strong>${step.description ? `<small>${escapeHtml(step.description)}</small>` : ""}</span>
+        <strong class="project-step-reward">+${Number(step.xp_reward).toLocaleString("es-CL")} XP</strong>
+      </label>`).join("");
+      return `<article class="panel project-card category-themed" style="${categoryStyle(category)}" data-project-id="${project.id}">
+        <div class="project-card-top"><div class="project-badges">${categoryRibbon(category)}<span class="project-tier-badge tier-${escapeHtml(project.difficulty_tier)}">${PROJECT_TIER_LABELS[project.difficulty_tier] || "Proyecto"}</span></div><div class="project-card-actions"><button class="icon-button" type="button" data-project-action="edit" title="Editar proyecto" aria-label="Editar proyecto">✎</button><button class="icon-button danger-text" type="button" data-project-action="delete" title="Eliminar proyecto" aria-label="Eliminar proyecto">×</button></div></div>
+        <div class="project-card-title-row"><div><h3>${escapeHtml(project.title)}</h3>${project.description ? `<p>${escapeHtml(project.description)}</p>` : ""}</div><span class="project-completion-mark ${allDone ? "is-done" : ""}">${allDone ? "✓" : `${percent}%`}</span></div>
+        <div class="project-progress-heading"><strong>${completed}/${steps.length} etapas</strong><span>${earnedStepXp.toLocaleString("es-CL")} XP de etapas</span></div>
+        <div class="project-progress-track"><span style="width:${percent}%"></span></div>
+        <div class="project-steps-list">${stepMarkup}</div>
+        <div class="project-reward-footer"><div><small>Recompensa de cierre</small><strong>+${Number(project.completion_xp).toLocaleString("es-CL")} XP</strong>${rewardClaimed ? `<span class="project-reward-status claimed">Acreditada</span>` : `<span class="project-reward-status">Pendiente</span>`}</div><div class="project-total-reward"><small>Potencial total</small><strong>${totalPossible.toLocaleString("es-CL")} XP</strong></div></div>
+        ${allDone ? `<div class="project-done-banner">${rewardClaimed ? "Proyecto completado · recompensa recibida" : "Etapas completadas"}</div>` : ""}
+      </article>`;
+    }).join("") || `<div class="empty-state project-empty"><strong>Todavía no tienes proyectos.</strong><span>Crea uno como “Preparar pie de limón” o “Construir una página de gestión” y divídelo en etapas.</span><button type="button" class="primary" id="project-empty-create">Crear primer proyecto</button></div>`;
+  }
+
+  function addProjectStepEditorRow(step = {}) {
+    const host = $("#project-steps-editor");
+    if (!host) return;
+    const index = host.querySelectorAll("[data-project-step-row]").length + 1;
+    const row = document.createElement("div");
+    row.className = "project-step-editor-row";
+    row.dataset.projectStepRow = "true";
+    row.dataset.stepId = step.id || "";
+    const xpInputLock = step.xp_awarded
+      ? 'disabled title="La XP de esta etapa ya fue acreditada y no se puede modificar"'
+      : "";
+    const removeStepLock = step.xp_awarded
+      ? 'disabled title="No se puede eliminar una etapa cuya XP ya fue acreditada"'
+      : "";
+    row.innerHTML = `<div class="project-step-editor-number">${index}</div><label>Etapa<input type="text" data-project-step-title maxlength="120" required placeholder="Ej. Comprar ingredientes" value="${escapeHtml(step.title || "")}"></label><label>XP<input type="number" data-project-step-xp min="1" max="5000" step="1" required value="${Number(step.xp_reward || 25)}" ${xpInputLock}></label><button type="button" class="icon-button danger-text" data-remove-project-step aria-label="Eliminar etapa" title="Eliminar etapa" ${removeStepLock}>×</button>`;
+    host.append(row);
+    updateProjectXpPreview();
+  }
+
+  function updateProjectXpPreview() {
+    const stepXp = $$("[data-project-step-xp]", $("#project-steps-editor") || document)
+      .reduce((sum, input) => sum + Math.max(0, Number(input.value) || 0), 0);
+    const bonus = Number($("#project-completion-xp")?.value || 0);
+    const host = $("#project-xp-preview");
+    if (host) host.textContent = `Potencial del proyecto: ${stepXp.toLocaleString("es-CL")} XP en etapas + ${bonus.toLocaleString("es-CL")} XP al finalizar = ${(stepXp + bonus).toLocaleString("es-CL")} XP.`;
+    const rows = $$("[data-project-step-row]", $("#project-steps-editor") || document);
+    rows.forEach((row, index) => { const number = row.querySelector(".project-step-editor-number"); if (number) number.textContent = String(index + 1); });
+  }
+
+  function openProject(project = null) {
+    const form = $("#project-form");
+    form.reset();
+    form.elements.id.value = project?.id || "";
+    form.elements.title.value = project?.title || "";
+    form.elements.description.value = project?.description || "";
+    form.elements.category_id.value = project?.category_id || "";
+    form.elements.difficulty_tier.value = project?.difficulty_tier || "advanced";
+    form.elements.completion_xp.value = String(project?.completion_xp ?? 250);
+    const projectStepIds = project ? new Set(getProjectSteps(project.id).map(step => step.id)) : new Set();
+    const projectStarted = Boolean(project && state.xpEvents.some(event =>
+      (event.source_type === "project_step" && projectStepIds.has(event.source_id)) ||
+      (event.source_type === "project_completion" && event.source_id === project.id)
+    ));
+    form.elements.category_id.disabled = projectStarted;
+    form.elements.difficulty_tier.disabled = projectStarted;
+    form.elements.completion_xp.disabled = projectStarted;
+    $("#project-dialog-title").textContent = project ? "Editar proyecto" : "Crear proyecto";
+    $("#project-save-button").textContent = project ? "Guardar cambios" : "Crear proyecto";
+    $("#project-steps-editor").innerHTML = "";
+    if (project) getProjectSteps(project.id).forEach(step => addProjectStepEditorRow({
+      ...step,
+      xp_awarded: state.xpEvents.some(event => event.source_type === "project_step" && event.source_id === step.id)
+    }));
+    else {
+      addProjectStepEditorRow({ title: "", xp_reward: 25 });
+      addProjectStepEditorRow({ title: "", xp_reward: 25 });
+      addProjectStepEditorRow({ title: "", xp_reward: 25 });
+    }
+    updateProjectXpPreview();
+    openDialog("project-dialog");
+  }
+
+  async function saveProject(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const rows = $$("[data-project-step-row]", $("#project-steps-editor"));
+    const steps = rows.map(row => ({
+      id: row.dataset.stepId || null,
+      title: row.querySelector("[data-project-step-title]").value.trim(),
+      xp_reward: Number(row.querySelector("[data-project-step-xp]").value)
+    }));
+    if (!form.elements.title.value.trim()) return setNotice("Escribe un nombre para el proyecto.", "error");
+    if (!steps.length || steps.some(step => !step.title)) return setNotice("Completa el nombre de todas las etapas o elimina las filas vacías.", "error");
+    if (steps.some(step => !Number.isInteger(step.xp_reward) || step.xp_reward < 1 || step.xp_reward > 5000)) return setNotice("La XP de cada etapa debe estar entre 1 y 5.000.", "error");
+    const completionXp = Number(form.elements.completion_xp.value);
+    if (!Number.isInteger(completionXp) || completionXp < 1 || completionXp > 10000) return setNotice("La recompensa final debe estar entre 1 y 10.000 XP.", "error");
+    const button = $("#project-save-button");
+    button.disabled = true;
+    const original = button.textContent;
+    button.textContent = "Guardando…";
+    try {
+      const { error } = await db.rpc("save_personal_project", {
+        p_project_id: form.elements.id.value || null,
+        p_title: form.elements.title.value.trim(),
+        p_description: form.elements.description.value.trim(),
+        p_category_id: form.elements.category_id.value || null,
+        p_difficulty_tier: form.elements.difficulty_tier.value,
+        p_completion_xp: completionXp,
+        p_steps: steps
+      });
+      if (error) throw error;
+      closeDialog("project-dialog");
+      setNotice(form.elements.id.value ? "Proyecto actualizado." : "Proyecto creado.");
+      await loadData();
+    } catch (error) {
+      handleError(error);
+    } finally {
+      button.disabled = false;
+      button.textContent = original;
+    }
+  }
+
+  async function toggleProjectStep(projectId, stepId, completed) {
+    try {
+      if (completed) {
+        const { data, error } = await db.rpc("complete_personal_project_step", { p_step_id: stepId, p_local_date: todayISO() });
+        if (error) throw error;
+        const stepXp = Number(data?.step_xp || 0);
+        const bonusXp = Number(data?.bonus_xp || 0);
+        const parts = [];
+        if (stepXp) parts.push(`+${stepXp} XP por la etapa`);
+        if (bonusXp) parts.push(`+${bonusXp} XP por finalizar el proyecto`);
+        setNotice(parts.length ? parts.join(" · ") : "La etapa ya estaba registrada; no se duplicó la experiencia.");
+      } else {
+        const { error } = await db.rpc("reopen_personal_project_step", { p_step_id: stepId });
+        if (error) throw error;
+        setNotice("Etapa reabierta. La XP ya obtenida se conserva y la recompensa final no se repite.", "info");
+      }
+      await loadData();
+    } catch (error) {
+      handleError(error);
+      await loadData();
+    }
+  }
+
+  async function deleteProject(project) {
+    if (!confirm(`¿Eliminar el proyecto “${project.title}”? Las XP ya obtenidas se conservarán en tu historial, pero se eliminarán sus etapas.`)) return;
+    try {
+      const { error } = await db.from("personal_projects").delete().eq("id", project.id);
+      if (error) throw error;
+      setNotice("Proyecto eliminado. Tu experiencia anterior se conserva.");
+      await loadData();
+    } catch (error) { handleError(error); }
+  }
+
   function renderProgress() {
     const taskEvents = state.xpEvents.filter(e => e.source_type === "task");
     const habitEvents = state.xpEvents.filter(e => e.source_type === "habit" || e.source_type === "penalty");
     $("#progress-task-count").textContent = taskEvents.length;
     $("#progress-habit-count").textContent = state.habitLogs.length;
+    $("#progress-project-count").textContent = state.projects.length;
+    renderCategorySkillBars("#progress-category-skills", false);
     $("#xp-history").innerHTML = state.xpEvents.map(event => {
       const penalty = event.source_type === "penalty" || Number(event.xp_amount) < 0;
-      const label = event.source_type === "task" ? "Tarea completada" : penalty ? "Límite excedido" : "Hábito registrado";
+      const sourceLabels = {
+        task: "Tarea completada", habit: "Hábito registrado", penalty: "Límite excedido",
+        project_step: "Etapa de proyecto completada", project_completion: "Proyecto finalizado"
+      };
+      const icons = { task: "✓", habit: "↻", penalty: "−", project_step: "◆", project_completion: "★" };
+      const label = sourceLabels[event.source_type] || "Experiencia obtenida";
+      const icon = icons[event.source_type] || "✧";
       const amount = Number(event.xp_amount || 0);
-      return `<div class="history-row"><div class="history-symbol ${penalty ? "penalty" : event.source_type}">${event.source_type === "task" ? "✓" : penalty ? "−" : "↻"}</div><div class="history-main"><strong>${escapeHtml(event.title_snapshot)}</strong><small>${label} · ${fmtDate(event.event_date)}</small></div><strong class="history-xp ${penalty ? "history-xp-penalty" : ""}">${amount > 0 ? "+" : ""}${amount} XP</strong></div>`;
-    }).join("") || `<div class="empty-state">Todavía no has ganado experiencia. Completa una tarea o registra un hábito.</div>`;
+      const categoryName = event.category_snapshot || state.categories.find(item => item.id === event.category_id)?.name;
+      const categoryText = categoryName ? ` · ${escapeHtml(categoryName)}` : "";
+      return `<div class="history-row"><div class="history-symbol ${penalty ? "penalty" : event.source_type}">${icon}</div><div class="history-main"><strong>${escapeHtml(event.title_snapshot)}</strong><small>${label} · ${fmtDate(event.event_date)}${categoryText}</small></div><strong class="history-xp ${penalty ? "history-xp-penalty" : ""}">${amount > 0 ? "+" : ""}${amount} XP</strong></div>`;
+    }).join("") || `<div class="empty-state">Todavía no has ganado experiencia. Completa una tarea, registra un hábito o inicia un proyecto.</div>`;
     renderAvatarImage();
   }
 
@@ -1361,7 +1594,7 @@
   }
 
   function renderAll() {
-    renderTopbar(); renderCategoryOptions(); renderLevel(); renderDashboard(); renderTasks(); renderHabits(); renderProgress();
+    renderTopbar(); renderCategoryOptions(); renderLevel(); renderDashboard(); renderTasks(); renderProjects(); renderHabits(); renderProgress();
     renderHabitChartOptions();
     renderHabitChart("#dashboard-habit-chart", "#dashboard-habit-chart-summary", "#dashboard-chart-range", "#dashboard-chart-habit", "#dashboard-chart-category");
     renderMissionSummary(); renderMissions(); renderMissionOptions(); renderWeeklyReview(); renderDailyJournal();
@@ -1776,7 +2009,10 @@
 
   function bindEvents() {
     $$(".nav-item").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
-    $$('[data-view-link]').forEach(button => button.addEventListener("click", () => setView(button.dataset.viewLink)));
+    document.addEventListener("click", event => {
+      const link = event.target.closest('[data-view-link]');
+      if (link) setView(link.dataset.viewLink);
+    });
     $$('[data-open-task]').forEach(button => button.addEventListener("click", () => openTask()));
     $$('[data-open-habit]').forEach(button => button.addEventListener("click", () => openHabit()));
     $$('[data-close]').forEach(button => button.addEventListener("click", () => closeDialog(button.dataset.close)));
@@ -1789,6 +2025,39 @@
       openCategory();
     });
     $("#task-form").addEventListener("submit", saveTask);
+    $("#project-form").addEventListener("submit", saveProject);
+    $("#project-create-open").addEventListener("click", () => openProject());
+    $("#project-step-add").addEventListener("click", () => addProjectStepEditorRow());
+    $("#project-steps-editor").addEventListener("click", event => {
+      const remove = event.target.closest("[data-remove-project-step]");
+      if (!remove) return;
+      remove.closest("[data-project-step-row]")?.remove();
+      updateProjectXpPreview();
+    });
+    $("#project-steps-editor").addEventListener("input", event => {
+      if (event.target.matches("[data-project-step-xp]")) updateProjectXpPreview();
+    });
+    $("#project-completion-xp").addEventListener("input", updateProjectXpPreview);
+    $("#project-difficulty").addEventListener("change", event => {
+      const option = event.target.selectedOptions[0];
+      $("#project-completion-xp").value = option?.dataset.bonus || "250";
+      updateProjectXpPreview();
+    });
+    $("#project-list").addEventListener("click", event => {
+      if (event.target.closest("#project-empty-create")) { openProject(); return; }
+      const button = event.target.closest("[data-project-action]");
+      if (!button) return;
+      const projectId = button.closest("[data-project-id]")?.dataset.projectId;
+      const project = state.projects.find(item => item.id === projectId);
+      if (!project) return;
+      if (button.dataset.projectAction === "edit") openProject(project);
+      if (button.dataset.projectAction === "delete") deleteProject(project);
+    });
+    $("#project-list").addEventListener("change", event => {
+      const checkbox = event.target.closest("[data-project-step]");
+      if (!checkbox) return;
+      toggleProjectStep(checkbox.dataset.projectId, checkbox.dataset.projectStep, checkbox.checked);
+    });
     $("#category-form").addEventListener("submit", saveCategory);
     $("#habit-form").addEventListener("submit", saveHabit);
     $("#habit-log-form").addEventListener("submit", saveHabitLog);
@@ -1836,8 +2105,6 @@
     $("#mission-form").addEventListener("submit", saveMission);
     $("#dashboard-mission-content").addEventListener("click", event => {
       if (event.target.closest("[data-open-mission]")) openMissionDialog();
-      const link = event.target.closest("[data-view-link]");
-      if (link) setView(link.dataset.viewLink);
     });
     $("#mission-habit").addEventListener("change", updateMissionTargetHint);
     $("#mission-target").addEventListener("input", updateMissionTargetHint);
@@ -1872,7 +2139,7 @@
       db.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_OUT" || !session) location.replace("login.html"); });
     } catch (error) {
       console.error(error); showGate(error.message || "No se pudo preparar tu espacio.", true);
-      $("#app-gate-message").textContent = `${error.message || "Error de conexión."} Revisa que hayas aplicado 02_migration_v1_7_rpg_journal.sql y que las tablas personales de V1.2 a V1.6 existan.`;
+      $("#app-gate-message").textContent = `${error.message || "Error de conexión."} Revisa las migraciones de tu versión instalada y, para esta actualización, ejecuta 03_migration_category_skills_projects.sql en Supabase.`;
     }
   }
   initialize();
