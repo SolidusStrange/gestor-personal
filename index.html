@@ -2,12 +2,12 @@
 <html lang="es" data-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f3f5f7"><title>Mi Progreso V1.10.0 · Aventura personal</title>
+  <meta name="theme-color" content="#f3f5f7"><title>Mi Progreso V1.10.1 · Aventura personal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.10.0">
+  <link rel="stylesheet" href="styles.css?v=1.10.1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script><script src="theme.js" defer></script><script src="app.js?v=1.10.0" defer></script>
+  <script src="supabase-config.js"></script><script src="theme.js" defer></script><script src="app.js?v=1.10.1" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -45,9 +45,11 @@
           <div class="dashboard-category-skills"><div class="dashboard-category-skills-heading"><strong>Habilidades por categoría</strong><button class="text-button" data-view-link="progress">Ver todas</button></div><div id="dashboard-category-skills" class="category-skill-list compact"></div></div>
           <div class="dashboard-profile-footer"><span id="dashboard-profile-xp">0 XP acumulados</span><button class="text-button" data-view-link="progress">Editar perfil y ver rangos →</button></div>
         </article>
-        <article class="panel dashboard-featured-achievements">
-          <div class="panel-heading"><div><div class="eyebrow">TUS HITOS</div><h3>Logros destacados</h3></div><div class="dashboard-achievement-actions"><span id="dashboard-achievement-count" class="achievement-count">0 / 7</span><button class="text-button" data-view-link="missions">Ver colección</button></div></div>
-          <div id="dashboard-achievements" class="dashboard-achievement-list"></div>
+        <article class="panel dashboard-streak-panel">
+          <div class="panel-heading"><div><div class="eyebrow">CONSTANCIA ACTIVA</div><h3>Rachas por categoría</h3></div><div class="dashboard-streak-heading-actions"><span id="dashboard-streak-count" class="dashboard-streak-count">0/0 en racha</span><button class="text-button" data-view-link="habits">Ver hábitos</button></div></div>
+          <div id="dashboard-category-streaks" class="dashboard-category-streak-list"></div>
+          <div id="dashboard-top-habit-streaks" class="dashboard-top-habit-streaks"></div>
+          <p class="dashboard-streak-footnote">La racha de una categoría requiere al menos 80% de cumplimiento semanal. La semana actual sigue en curso hasta el domingo.</p>
         </article>
       </div>
 

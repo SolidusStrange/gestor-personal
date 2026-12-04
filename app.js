@@ -1,5 +1,5 @@
 /*
- * MI PROGRESO V1.10.0 — habilidades por categoría y proyectos por etapas.
+ * MI PROGRESO V1.10.1 — rachas por categoría y habilidades completas en el resumen.
  * HTML define la estructura; este archivo gestiona estado, eventos,
  * validación, renderizado y comunicación con Supabase.
  */
@@ -267,16 +267,13 @@
       host.innerHTML = `<div class="empty-state compact-empty">Crea categorías como Cocina o Programación para desarrollar habilidades independientes.</div>`;
       return;
     }
-    const visible = compact ? rows.slice(0, 4) : rows;
-    host.innerHTML = visible.map(({ category, xp, progression }) => `
+    // En el resumen se muestran todas las categorías: la tarjeta crece con el contenido.
+    host.innerHTML = rows.map(({ category, xp, progression }) => `
       <div class="category-skill-row" style="--skill-color:${escapeHtml(category.color || DEFAULT_CATEGORY_COLOR)}">
         <div class="category-skill-top"><span class="category-skill-name"><i></i><strong>${escapeHtml(category.name)}</strong></span><span class="category-skill-level">Nivel ${progression.level}</span></div>
         <div class="category-skill-track"><span style="width:${progression.percent}%"></span></div>
         <div class="category-skill-meta"><span>${xp.toLocaleString("es-CL")} XP</span><span>${progression.inLevel}/${progression.needed} XP al siguiente nivel</span></div>
       </div>`).join("");
-    if (compact && rows.length > visible.length) {
-      host.insertAdjacentHTML("beforeend", `<button class="category-skill-more" type="button" data-view-link="progress">+ ${rows.length - visible.length} categorías más</button>`);
-    }
   }
 
   function renderRankLadder(progression) {
@@ -391,11 +388,7 @@
     $("#dashboard-stat-xp").textContent = `${totalXp.toLocaleString("es-CL")} XP`;
     $("#dashboard-stat-xp-note").textContent = `Nivel ${progression.level} · ${progression.rank.name}`;
 
-    const achievements = getAchievements();
-    const unlocked = achievements.filter(item => item.unlocked).sort((a, b) => String(b.unlockedAt || "").localeCompare(String(a.unlockedAt || "")));
-    $("#dashboard-achievement-count").textContent = `${unlocked.length} / ${achievements.length}`;
-    const featured = (unlocked.length ? unlocked.slice(0, 3) : achievements.filter(item => !item.unlocked).slice(0, 3));
-    $("#dashboard-achievements").innerHTML = featured.map(item => `<div class="dashboard-achievement-item ${item.unlocked ? "is-unlocked" : "is-locked"}"><span class="dashboard-achievement-icon">${item.icon}</span><span><strong>${escapeHtml(item.title)}</strong><small>${item.unlocked ? `Desbloqueado${item.unlockedAt ? ` · ${fmtDate(item.unlockedAt)}` : ""}` : escapeHtml(item.description)}</small></span></div>`).join("") || `<div class="empty-state compact-empty">Tus primeros logros aparecerán aquí.</div>`;
+    renderDashboardStreaks();
 
     const activeTasks = state.tasks.filter(task => !task.archived_at && !task.completed_at).sort((a, b) => (a.due_date || "9999").localeCompare(b.due_date || "9999"));
     const todaysHabits = state.habits.filter(isHabitScheduledToday);
@@ -819,6 +812,161 @@
       weeks.push({ weekStart, expected, completed, percent: expected ? Math.round((completed / expected) * 100) : null });
     }
     return weeks;
+  }
+
+  // Una categoría conserva su racha semanal si alcanza al menos un 80% de cumplimiento.
+  // El período actual permanece abierto: solo puede sumar, nunca romper la racha antes del domingo.
+  const CATEGORY_STREAK_TARGET = 0.8;
+
+  function getCategoryWeekMetrics(habits, weekStart) {
+    const totals = habits.reduce((sum, habit) => {
+      const metrics = getHabitWeekMetrics(habit, weekStart);
+      sum.expected += metrics.expected;
+      sum.completed += metrics.completed;
+      return sum;
+    }, { expected: 0, completed: 0 });
+    return {
+      ...totals,
+      percent: totals.expected ? Math.round((totals.completed / totals.expected) * 100) : null,
+      ratio: totals.expected ? totals.completed / totals.expected : null
+    };
+  }
+
+  function getCategoryStreakData(habits) {
+    if (!habits.length) return { current: 0, best: 0, currentWeekQualified: false };
+    const firstCreatedOn = habits.reduce((earliest, habit) => {
+      const createdOn = habitCreatedOn(habit);
+      return createdOn < earliest ? createdOn : earliest;
+    }, todayISO());
+    const firstWeek = toLocalISO(weekStartFor(fromLocalISO(firstCreatedOn)));
+    const currentWeek = currentWeekStart();
+    let run = 0;
+    let best = 0;
+    let currentWeekQualified = false;
+
+    for (let week = firstWeek; week <= currentWeek; week = addDaysISO(week, 7)) {
+      const metrics = getCategoryWeekMetrics(habits, week);
+      if (!metrics.expected) continue;
+      const qualified = metrics.ratio >= CATEGORY_STREAK_TARGET;
+
+      if (week === currentWeek) {
+        currentWeekQualified = qualified;
+        if (qualified) run += 1;
+        best = Math.max(best, run);
+        break;
+      }
+
+      run = qualified ? run + 1 : 0;
+      best = Math.max(best, run);
+    }
+
+    return { current: run, best, currentWeekQualified };
+  }
+
+  function buildDashboardCategoryStreaks() {
+    const grouped = new Map();
+    const categoriesById = new Map(state.categories.map(category => [category.id, category]));
+
+    state.habits.forEach(habit => {
+      const category = categoriesById.get(habit.category_id) || null;
+      const key = category?.id || "__uncategorized__";
+      if (!grouped.has(key)) grouped.set(key, { category, habits: [] });
+      grouped.get(key).habits.push(habit);
+    });
+
+    return [...grouped.values()].map(({ category, habits }) => {
+      const currentWeek = getCategoryWeekMetrics(habits, currentWeekStart());
+      const streak = getCategoryStreakData(habits);
+      const history = [];
+      const current = weekStartFor(new Date());
+      for (let offset = 7; offset >= 0; offset -= 1) {
+        const monday = new Date(current);
+        monday.setDate(monday.getDate() - (offset * 7));
+        const weekStart = toLocalISO(monday);
+        history.push({ weekStart, ...getCategoryWeekMetrics(habits, weekStart) });
+      }
+      return {
+        category,
+        habits,
+        name: category?.name || "Sin categoría",
+        color: category?.color || DEFAULT_CATEGORY_COLOR,
+        currentWeek,
+        streak,
+        history
+      };
+    }).sort((a, b) =>
+      b.streak.current - a.streak.current ||
+      (b.currentWeek.percent ?? -1) - (a.currentWeek.percent ?? -1) ||
+      a.name.localeCompare(b.name, "es")
+    );
+  }
+
+  function getHabitStreakUnit(habit, count) {
+    if (habit.frequency === "weekly") return count === 1 ? "semana" : "semanas";
+    if (habit.frequency === "weekdays") return count === 1 ? "día hábil" : "días hábiles";
+    return count === 1 ? "día" : "días";
+  }
+
+  function renderDashboardStreaks() {
+    const categoryHost = $("#dashboard-category-streaks");
+    const countHost = $("#dashboard-streak-count");
+    const topHabitsHost = $("#dashboard-top-habit-streaks");
+    if (!categoryHost || !countHost || !topHabitsHost) return;
+
+    const categories = buildDashboardCategoryStreaks();
+    const categoriesOnStreak = categories.filter(item => item.streak.current > 0).length;
+    countHost.textContent = `${categoriesOnStreak}/${categories.length} en racha`;
+
+    categoryHost.innerHTML = categories.map(item => {
+      const percent = item.currentWeek.percent;
+      const width = percent ?? 0;
+      const currentText = item.streak.current
+        ? `${item.streak.current} ${item.streak.current === 1 ? "semana" : "semanas"}${item.streak.currentWeekQualified ? " en racha" : " · en curso"}`
+        : "Semana en curso";
+      const weeklyText = item.currentWeek.expected
+        ? `${item.currentWeek.completed}/${item.currentWeek.expected} registros esta semana`
+        : "Sin hábitos programados esta semana";
+      const weekCells = item.history.map(week => {
+        const level = !week.expected ? "is-empty" : week.ratio >= CATEGORY_STREAK_TARGET ? "is-high" : week.ratio >= 0.5 ? "is-medium" : "is-low";
+        const label = week.expected
+          ? `Semana del ${fmtDate(week.weekStart)}: ${week.completed}/${week.expected}, ${week.percent}%`
+          : `Semana del ${fmtDate(week.weekStart)}: sin hábitos programados`;
+        return `<span class="dashboard-streak-week ${level}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"></span>`;
+      }).join("");
+
+      return `<article class="dashboard-category-streak" style="--streak-color:${escapeHtml(item.color)}">
+        <div class="dashboard-category-streak-head">
+          <span class="dashboard-category-streak-name"><i></i><strong>${escapeHtml(item.name)}</strong></span>
+          <strong class="dashboard-category-streak-rate">${percent === null ? "—" : `${percent}%`}</strong>
+        </div>
+        <div class="dashboard-category-streak-track" role="progressbar" aria-label="Cumplimiento semanal de ${escapeHtml(item.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${width}"><span style="width:${width}%"></span></div>
+        <div class="dashboard-category-streak-meta"><small>${weeklyText}</small><strong>${currentText}</strong></div>
+        <div class="dashboard-streak-history" aria-label="Historial de cumplimiento de las últimas ocho semanas">${weekCells}</div>
+      </article>`;
+    }).join("") || `<div class="empty-state compact-empty">Todavía no tienes hábitos activos. Crea uno para comenzar a construir rachas por categoría.</div>`;
+
+    const habitStreaks = state.habits.map(habit => {
+      const streak = getHabitStreakData(habit);
+      const category = state.categories.find(item => item.id === habit.category_id);
+      const count = streak.current || streak.best;
+      const daysEquivalent = habit.frequency === "weekly" ? count * 7 : habit.frequency === "weekdays" ? count * 1.4 : count;
+      return { habit, streak, category, count, daysEquivalent, isRecord: !streak.current && streak.best > 0 };
+    }).filter(item => item.count > 0)
+      .sort((a, b) => Number(b.streak.current > 0) - Number(a.streak.current > 0) || b.daysEquivalent - a.daysEquivalent)
+      .slice(0, 2);
+
+    const hasActiveStreak = habitStreaks.some(item => item.streak.current > 0);
+    const topHeading = hasActiveStreak ? "RACHAS INDIVIDUALES" : "RÉCORDS PERSONALES";
+    const topRows = habitStreaks.map(item => {
+      const count = item.streak.current || item.streak.best;
+      const unit = getHabitStreakUnit(item.habit, count);
+      const status = item.habit.habit_type === "negative" ? "Límite respetado" : (item.isRecord ? "Mejor racha" : "Racha actual");
+      return `<div class="dashboard-top-streak-row">
+        <div class="dashboard-top-streak-copy"><strong>${escapeHtml(item.habit.title)}</strong><small>${escapeHtml(item.category?.name || "Sin categoría")} · ${status}</small></div>
+        <span class="dashboard-top-streak-value"><strong>${count}</strong><small>${unit}</small></span>
+      </div>`;
+    }).join("");
+    topHabitsHost.innerHTML = `<div class="dashboard-top-streak-heading"><strong>${topHeading}</strong><span>Hábitos destacados</span></div>${topRows || `<p class="dashboard-top-streak-empty">Cuando completes tus hábitos, aquí aparecerán tus rachas personales.</p>`}`;
   }
 
   function renderHabitChart(hostSelector = "#habit-chart", summarySelector = "#habit-chart-summary", rangeSelector = "#habit-chart-range", habitSelector = "#habit-chart-habit", categorySelector = "#habit-chart-category") {
