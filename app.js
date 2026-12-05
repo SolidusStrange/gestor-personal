@@ -1,5 +1,5 @@
 /*
- * MI PROGRESO V1.10.2 — estilo minimalista y señalización animada de rachas.
+ * MI PROGRESO V1.10.3 — acentos por categoría y personalización visual documentada.
  * HTML define la estructura; este archivo gestiona estado, eventos,
  * validación, renderizado y comunicación con Supabase.
  */
@@ -934,8 +934,9 @@
         return `<span class="dashboard-streak-week ${level}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"></span>`;
       }).join("");
 
+      // La llama se coloca al extremo de la barra; solo existe cuando la categoría conserva una racha.
       const activeFlame = item.streak.current > 0
-        ? `<svg class="dashboard-streak-flame" viewBox="0 0 24 24" role="img" aria-label="Racha activa" focusable="false"><path d="M12 22c4.2 0 7-2.8 7-6.7 0-3.1-2-5.4-4.3-7.8-.1 2.1-1 3.3-2.6 4.1C12.6 7.4 10.7 4.5 8.2 2 8.5 6.9 5 9 5 14.8 5 19 7.8 22 12 22Z"/><path d="M12 22c-1.6 0-2.8-1.2-2.8-2.8 0-1.2.7-2.3 2.2-3.6.5 1.1 1.3 1.8 2.3 2.4.7.6 1.1 1.3 1.1 2.1 0 1.1-1.1 1.9-2.8 1.9Z"/></svg>`
+        ? `<svg class="dashboard-streak-flame dashboard-category-streak-end-flame" viewBox="0 0 24 24" role="img" aria-label="Racha activa" focusable="false"><path class="dashboard-flame-outer" d="M12 22c4.2 0 7-2.8 7-6.7 0-3.1-2-5.4-4.3-7.8-.1 2.1-1 3.3-2.6 4.1C12.6 7.4 10.7 4.5 8.2 2 8.5 6.9 5 9 5 14.8 5 19 7.8 22 12 22Z"/><path class="dashboard-flame-core" d="M12 22c-1.6 0-2.8-1.2-2.8-2.8 0-1.2.7-2.3 2.2-3.6.5 1.1 1.3 1.8 2.3 2.4.7.6 1.1 1.3 1.1 2.1 0 1.1-1.1 1.9-2.8 1.9Z"/></svg>`
         : "";
 
       return `<article class="dashboard-category-streak ${item.streak.current > 0 ? "is-active" : ""}" style="--streak-color:${escapeHtml(item.color)}">
@@ -943,8 +944,11 @@
           <span class="dashboard-category-streak-name"><i></i><strong>${escapeHtml(item.name)}</strong></span>
           <strong class="dashboard-category-streak-rate">${percent === null ? "—" : `${percent}%`}</strong>
         </div>
-        <div class="dashboard-category-streak-track" role="progressbar" aria-label="Cumplimiento semanal de ${escapeHtml(item.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${width}"><span style="width:${width}%"></span></div>
-        <div class="dashboard-category-streak-meta"><small>${weeklyText}</small><strong class="dashboard-category-streak-status">${currentText}${activeFlame}</strong></div>
+        <div class="dashboard-category-streak-track-wrap">
+          <div class="dashboard-category-streak-track" role="progressbar" aria-label="Cumplimiento semanal de ${escapeHtml(item.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${width}"><span style="width:${width}%"></span></div>
+          ${activeFlame ? `<span class="dashboard-category-streak-fire-position" style="--flame-position:${width}%">${activeFlame}</span>` : ""}
+        </div>
+        <div class="dashboard-category-streak-meta"><small>${weeklyText}</small><strong class="dashboard-category-streak-status">${currentText}</strong></div>
         <div class="dashboard-streak-history" aria-label="Historial de cumplimiento de las últimas ocho semanas">${weekCells}</div>
       </article>`;
     }).join("") || `<div class="empty-state compact-empty">Todavía no tienes hábitos activos. Crea uno para comenzar a construir rachas por categoría.</div>`;
@@ -966,9 +970,10 @@
       const unit = getHabitStreakUnit(item.habit, count);
       const status = item.habit.habit_type === "negative" ? "Límite respetado" : (item.isRecord ? "Mejor racha" : "Racha actual");
       const activeFlame = item.streak.current > 0
-        ? `<svg class="dashboard-streak-flame" viewBox="0 0 24 24" role="img" aria-label="Racha activa" focusable="false"><path d="M12 22c4.2 0 7-2.8 7-6.7 0-3.1-2-5.4-4.3-7.8-.1 2.1-1 3.3-2.6 4.1C12.6 7.4 10.7 4.5 8.2 2 8.5 6.9 5 9 5 14.8 5 19 7.8 22 12 22Z"/><path d="M12 22c-1.6 0-2.8-1.2-2.8-2.8 0-1.2.7-2.3 2.2-3.6.5 1.1 1.3 1.8 2.3 2.4.7.6 1.1 1.3 1.1 2.1 0 1.1-1.1 1.9-2.8 1.9Z"/></svg>`
+        ? `<svg class="dashboard-streak-flame" viewBox="0 0 24 24" role="img" aria-label="Racha activa" focusable="false"><path class="dashboard-flame-outer" d="M12 22c4.2 0 7-2.8 7-6.7 0-3.1-2-5.4-4.3-7.8-.1 2.1-1 3.3-2.6 4.1C12.6 7.4 10.7 4.5 8.2 2 8.5 6.9 5 9 5 14.8 5 19 7.8 22 12 22Z"/><path class="dashboard-flame-core" d="M12 22c-1.6 0-2.8-1.2-2.8-2.8 0-1.2.7-2.3 2.2-3.6.5 1.1 1.3 1.8 2.3 2.4.7.6 1.1 1.3 1.1 2.1 0 1.1-1.1 1.9-2.8 1.9Z"/></svg>`
         : "";
-      return `<div class="dashboard-top-streak-row ${item.streak.current > 0 ? "is-active" : ""}">
+      const habitCategoryColor = item.category?.color || DEFAULT_CATEGORY_COLOR;
+      return `<div class="dashboard-top-streak-row ${item.streak.current > 0 ? "is-active" : ""}" style="--streak-color:${escapeHtml(habitCategoryColor)}">
         <div class="dashboard-top-streak-copy"><strong>${escapeHtml(item.habit.title)}</strong><small>${escapeHtml(item.category?.name || "Sin categoría")} · ${status}</small></div>
         <span class="dashboard-top-streak-value ${item.streak.current > 0 ? "is-active" : ""}"><strong>${count}</strong><small>${unit}</small>${activeFlame}</span>
       </div>`;
@@ -1071,7 +1076,11 @@
     const breakdownHost = $("#dashboard-habit-breakdown");
     if (!breakdownHost) return;
     const breakdown = buildHabitWeekBreakdown();
-    breakdownHost.innerHTML = breakdown.map(item => `<div class="dashboard-habit-row"><div class="dashboard-habit-row-head"><span title="${escapeHtml(item.habit.title)}">${escapeHtml(item.habit.title)}</span><strong>${item.percent}%</strong></div><div class="dashboard-habit-track"><span style="width:${item.percent}%"></span></div><small>${item.completed}/${item.expected} registros · ${item.habit.frequency === "weekly" ? "Semanal" : item.habit.frequency === "weekdays" ? "Lunes a viernes" : "Diario"}</small></div>`).join("") || `<div class="empty-state compact-empty">No hay hábitos programados para esta semana.</div>`;
+    breakdownHost.innerHTML = breakdown.map(item => {
+      const category = state.categories.find(categoryItem => categoryItem.id === item.habit.category_id);
+      const habitColor = category?.color || DEFAULT_CATEGORY_COLOR;
+      return `<div class="dashboard-habit-row" style="--habit-series-color:${escapeHtml(habitColor)}"><div class="dashboard-habit-row-head"><span title="${escapeHtml(item.habit.title)}">${escapeHtml(item.habit.title)}</span><strong>${item.percent}%</strong></div><div class="dashboard-habit-track"><span style="width:${item.percent}%"></span></div><small>${item.completed}/${item.expected} registros · ${item.habit.frequency === "weekly" ? "Semanal" : item.habit.frequency === "weekdays" ? "Lunes a viernes" : "Diario"}</small></div>`;
+    }).join("") || `<div class="empty-state compact-empty">No hay hábitos programados para esta semana.</div>`;
   }
 
   async function prepareAvatarImage(file) {

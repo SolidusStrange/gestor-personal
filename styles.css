@@ -1,31 +1,84 @@
 /* =========================================================
-   MI PROGRESO V1.6 — categorías, hábitos y analíticas
-   Variables de tema + componentes reutilizables + responsive.
+   MI PROGRESO — VARIABLES DE TEMA Y COLORES PERSONALIZABLES
+   Puedes cambiar estos valores para ajustar la apariencia global.
+   --bg: fondo general de la aplicación.
+   --surface: tarjetas, paneles, barra lateral y controles.
+   --surface-soft / --surface-muted: fondos secundarios y pistas.
+   --text / --text-soft / --text-faint: jerarquía de textos.
+   --primary*: acento global de botones, enlaces y progreso general.
+   --dash-fire-*: colores de las llamas que indican rachas activas.
    ========================================================= */
 :root {
   color-scheme: light;
-  --bg: #f3f5f7; --surface: #ffffff; --surface-soft: #f8fafb; --surface-muted: #eef2f4;
-  --text: #26343e; --text-soft: #697984; --text-faint: #8c9aa3; --border: #e2e8ec;
-  --primary: #4f8f81; --primary-strong: #397b6d; --primary-soft: #e8f2ef;
-  --purple: #9178ad; --purple-soft: #f1edf6; --green: #4e9a79; --yellow: #d6a63c; --red: #d65d63;
-  --shadow: 0 10px 30px rgba(31, 48, 59, .055); --sidebar-width: 238px;
-  font-family: "DM Sans", Arial, sans-serif; font-synthesis: none; text-rendering: optimizeLegibility;
+  /* FONDOS: página, paneles y superficies secundarias. */
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-soft: #f8fafb;
+  --surface-muted: #eef2f4;
+  /* TEXTOS Y BORDES. */
+  --text: #26343e;
+  --text-soft: #697984;
+  --text-faint: #8c9aa3;
+  --border: #e2e8ec;
+  /* ACENTO GLOBAL Y COLORES DE ESTADO. */
+  --primary: #4f8f81;
+  --primary-strong: #397b6d;
+  --primary-soft: #e8f2ef;
+  --purple: #9178ad;
+  --purple-soft: #f1edf6;
+  --green: #4e9a79;
+  --yellow: #d6a63c;
+  --red: #d65d63;
+  /* LLAMAS DE RACHA: naranja exterior y amarillo del centro. */
+  --dash-fire-outer: #e76b32;
+  --dash-fire-core: #ffd166;
+  --dash-fire-glow: rgba(231, 107, 50, .34);
+  /* GRÁFICOS: líneas guía y color predeterminado de la serie. */
+  --chart-grid: #e3e9ed;
+  --chart-line: #4f8f81;
+  --shadow: 0 10px 30px rgba(31, 48, 59, .055);
+  --sidebar-width: 238px;
+  font-family: "DM Sans", Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141615; --surface: #1a1d1b; --surface-soft: #202521; --surface-muted: #29302b;
-  --text: #e5eae6; --text-soft: #aab4ad; --text-faint: #78837b; --border: #2c342e;
-  --primary: #32c875; --primary-strong: #45d486; --primary-soft: #1d3326;
-  --purple: #a99ac0; --purple-soft: #302c36; --green: #32c875; --yellow: #b9a45b; --red: #c96c70;
+  /* FONDOS OSCUROS: cambia estos tres tonos para ajustar la base del tema. */
+  --bg: #141615;
+  --surface: #1a1d1b;
+  --surface-soft: #202521;
+  --surface-muted: #29302b;
+  /* TEXTOS Y BORDES DEL TEMA OSCURO. */
+  --text: #e5eae6;
+  --text-soft: #aab4ad;
+  --text-faint: #78837b;
+  --border: #2c342e;
+  /* ACENTO GLOBAL DEL TEMA OSCURO. */
+  --primary: #32c875;
+  --primary-strong: #45d486;
+  --primary-soft: #1d3326;
+  --purple: #a99ac0;
+  --purple-soft: #302c36;
+  --green: #32c875;
+  --yellow: #b9a45b;
+  --red: #c96c70;
+  /* LLAMAS: se mantienen cálidas para diferenciarlas del verde de progreso. */
+  --dash-fire-outer: #ff7a3d;
+  --dash-fire-core: #ffe08a;
+  --dash-fire-glow: rgba(255, 122, 61, .48);
+  /* GRÁFICOS EN TEMA OSCURO. */
+  --chart-grid: #303832;
+  --chart-line: #32c875;
   --shadow: none;
 }
 
 :root[data-theme="dark"] #dashboard-view .panel {
-  background: #191c1a;
-  border-color: #2a302c;
+  background: var(--surface);
+  border-color: var(--border);
   box-shadow: none;
 }
-:root[data-theme="dark"] #dashboard-view .dashboard-category-streak-track { background: #252b27; }
+:root[data-theme="dark"] #dashboard-view .dashboard-category-streak-track { background: var(--surface-muted); }
 :root[data-theme="dark"] #dashboard-view .category-skill-name i { box-shadow: none; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -75,7 +128,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .xp-row strong { font: 800 15px Manrope,sans-serif; }
 .xp-row span { color: var(--text-soft); font-size: 11px; }
 .progress-track { overflow: hidden; height: 8px; border-radius: 99px; background: var(--surface-muted); }
-.progress-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg,#d55b60,#e4bd59,#5da787); transition: width .65s cubic-bezier(.22,.7,.2,1); }
+.progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--primary); transition: width .65s cubic-bezier(.22,.7,.2,1); }
 .stat-panel { display: flex; flex-direction: column; justify-content: center; }
 .stat-number { margin: 9px 0 1px; font: 800 27px Manrope,sans-serif; letter-spacing: -.04em; }
 .stat-label { color: var(--text-soft); font-size: 12px; }
@@ -194,9 +247,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 
 /* =========================================================
    V1.1 — GAMIFICACIÓN, AVATARES Y CUMPLIMIENTO DE HÁBITOS
+   Los colores de gráficos se editan arriba junto a la paleta principal.
    ========================================================= */
-:root { --chart-grid: #e3e9ed; --chart-line: #4f8f81; }
-:root[data-theme="dark"] { --chart-grid: #35434c; --chart-line: #8ec8b8; }
 
 /* Avatar de cuenta */
 .avatar-button { border: 0; cursor: pointer; font-size: 18px; line-height: 1; box-shadow: 0 0 0 3px color-mix(in srgb,var(--primary) 14%,transparent); transition: transform .16s ease, box-shadow .16s ease; }
@@ -239,9 +291,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .chart-summary { margin: 2px 0 7px; color: var(--primary-strong); font-size: 11px; font-weight: 700; }
 .habit-chart { width: 100%; min-height: 205px; }
 .habit-chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chart-grid-line { stroke: var(--chart-grid); stroke-width: 1; stroke-dasharray: 3 5; }
+.chart-grid-line { stroke: var(--chart-grid); stroke-width: 1; opacity: .72; }
 .chart-axis-label { fill: var(--text-faint); font-family: "DM Sans",Arial,sans-serif; font-size: 10px; }
-.chart-line { fill: none; stroke: var(--chart-series-color, var(--chart-line)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chart-line { fill: none; stroke: var(--chart-series-color, var(--chart-line)); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .chart-point { fill: var(--surface); stroke: var(--chart-series-color, var(--chart-line)); stroke-width: 3; }
 .chart-footnote { padding-top: 7px; border-top: 1px solid var(--border); color: var(--text-faint); font-size: 9px; line-height: 1.45; }
 
@@ -489,24 +541,57 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .dashboard-streak-panel .panel-heading { align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .dashboard-streak-heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .dashboard-streak-count { color: var(--primary-strong); font-size: 10px; font-weight: 800; white-space: nowrap; }
-.dashboard-category-streak-list { display: grid; gap: 13px; }
-.dashboard-category-streak { min-width: 0; display: grid; gap: 6px; --streak-color: var(--primary); }
+/* =========================================================
+   DASHBOARD — CONSTANCIA Y RACHA POR CATEGORÍA
+   El color de cada categoría llega desde app.js en --streak-color.
+   Para cambiar el aspecto de las tarjetas, edita estos selectores.
+   ========================================================= */
+.dashboard-category-streak-list { display: grid; gap: 9px; }
+.dashboard-category-streak {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  padding: 9px 10px 8px;
+  --streak-color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--streak-color) 18%, var(--border));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--streak-color) 3%, var(--surface));
+  transition: background .2s ease, border-color .2s ease;
+}
+.dashboard-category-streak.is-active {
+  border-color: color-mix(in srgb, var(--streak-color) 62%, var(--border));
+  background: color-mix(in srgb, var(--streak-color) 7%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--streak-color);
+}
 .dashboard-category-streak-head,
 .dashboard-category-streak-meta { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
 .dashboard-category-streak-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); font-size: 11px; }
-.dashboard-category-streak-name i { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.dashboard-category-streak-name i { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--streak-color); }
 .dashboard-category-streak-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dashboard-category-streak-rate { color: var(--green); font-size: 10px; font-variant-numeric: tabular-nums; }
-.dashboard-category-streak-track { height: 5px; overflow: hidden; border-radius: 2px; background: var(--surface-muted); }
-.dashboard-category-streak-track span { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width .3s ease; }
+.dashboard-category-streak-rate { color: var(--streak-color); font-size: 10px; font-variant-numeric: tabular-nums; }
+.dashboard-category-streak-track-wrap { position: relative; padding: 0 2px; }
+.dashboard-category-streak-track { height: 5px; overflow: hidden; border-radius: 99px; background: var(--surface-muted); }
+.dashboard-category-streak-track span { display: block; height: 100%; border-radius: inherit; background: var(--streak-color); transition: width .3s ease; }
+.dashboard-category-streak-fire-position {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: clamp(7px, var(--flame-position), calc(100% - 7px));
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -58%);
+  pointer-events: none;
+}
 .dashboard-category-streak-meta { flex-wrap: wrap; color: var(--text-faint); font-size: 9px; }
 .dashboard-category-streak-meta small { font-size: 9px; }
-.dashboard-category-streak-meta strong { color: var(--primary-strong); font-size: 9px; font-weight: 800; }
+.dashboard-category-streak-meta strong { color: var(--text-soft); font-size: 9px; font-weight: 800; }
+.dashboard-category-streak.is-active .dashboard-category-streak-status { color: var(--streak-color); }
 .dashboard-streak-history { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
 .dashboard-streak-week { display: block; height: 6px; border-radius: 2px; background: var(--surface-muted); }
-.dashboard-streak-week.is-high { background: #31c875; }
-.dashboard-streak-week.is-medium { background: #276d43; }
-.dashboard-streak-week.is-low { background: #244331; }
+.dashboard-streak-week.is-high { background: var(--streak-color); }
+.dashboard-streak-week.is-medium { background: color-mix(in srgb, var(--streak-color) 58%, var(--surface-muted)); }
+.dashboard-streak-week.is-low { background: color-mix(in srgb, var(--streak-color) 25%, var(--surface-muted)); }
 .dashboard-streak-week.is-empty { background: var(--surface-muted); opacity: .7; }
 .dashboard-top-habit-streaks { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
 .dashboard-top-streak-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -520,19 +605,34 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .dashboard-top-streak-value { display: flex; align-items: baseline; gap: 4px; flex: 0 0 auto; color: var(--primary-strong); }
 .dashboard-top-streak-value strong { font: 800 15px Manrope, sans-serif; }
 .dashboard-top-streak-value small { color: var(--text-soft); font-size: 9px; }
+.dashboard-top-streak-value.is-active { color: var(--streak-color); }
 .dashboard-top-streak-empty { margin: 0; color: var(--text-faint); font-size: 10px; line-height: 1.45; }
 .dashboard-streak-footnote { margin: 10px 0 0; color: var(--text-faint); font-size: 9px; line-height: 1.45; }
 
-.dashboard-category-streak-status { display: inline-flex; align-items: center; gap: 5px; color: var(--text-soft); font-size: 9px; font-weight: 700; white-space: nowrap; }
-.dashboard-category-streak.is-active .dashboard-category-streak-status { color: var(--green); }
-.dashboard-streak-flame { display: inline-block; flex: 0 0 13px; width: 13px; height: 13px; overflow: visible; color: var(--green); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 90%; animation: dashboard-flame-pulse 1.9s ease-in-out infinite; }
-.dashboard-top-streak-value .dashboard-streak-flame { margin-left: 3px; }
-.dashboard-top-streak-value.is-active { color: var(--green); }
-@keyframes dashboard-flame-pulse {
-  0%, 100% { opacity: .82; transform: translateY(0) scale(1); }
-  50% { opacity: 1; transform: translateY(-1px) scale(1.12); filter: drop-shadow(0 0 3px rgba(50, 200, 117, .38)); }
+/* LLAMA DE RACHA: naranja exterior + centro amarillo, con movimiento sutil. */
+.dashboard-streak-flame {
+  display: inline-block;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  overflow: visible;
+  fill: var(--dash-fire-outer);
+  stroke: var(--dash-fire-outer);
+  stroke-width: .75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 0 3px var(--dash-fire-glow));
+  animation: dashboard-flame-flicker 1.45s ease-in-out infinite;
 }
-
+.dashboard-streak-flame .dashboard-flame-core { fill: var(--dash-fire-core); stroke: var(--dash-fire-core); }
+.dashboard-category-streak-end-flame { width: 16px; height: 16px; }
+.dashboard-top-streak-value .dashboard-streak-flame { margin-left: 3px; }
+@keyframes dashboard-flame-flicker {
+  0%, 100% { opacity: .92; transform: rotate(-3deg) translateY(0) scale(1); }
+  28% { opacity: 1; transform: rotate(3deg) translateY(-1px) scale(1.08); }
+  63% { opacity: .96; transform: rotate(-2deg) translateY(0) scale(.98); }
+}
 .dashboard-profile-card {
   display: flex;
   flex-direction: column;
@@ -650,9 +750,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .dashboard-habit-row { display: grid; gap: 4px; }
 .dashboard-habit-row-head { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; }
 .dashboard-habit-row-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dashboard-habit-row-head strong { color: var(--primary-strong); }
+.dashboard-habit-row-head strong { color: var(--habit-series-color, var(--primary-strong)); }
 .dashboard-habit-track { height: 6px; overflow: hidden; border-radius: 99px; background: var(--surface-muted); }
-.dashboard-habit-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #559886, #92cbb1); }
+.dashboard-habit-track span { display: block; height: 100%; border-radius: inherit; background: var(--habit-series-color, var(--chart-line)); transition: width .25s ease; }
 .dashboard-habit-row small { color: var(--text-faint); font-size: 8px; }
 .compact-empty { padding: 12px 5px; font-size: 10px; }
 .dashboard-recent-list { display: grid; }
@@ -1404,7 +1504,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
   .habit-streak-heading { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-streak-flame { animation: none !important; }
+  .dashboard-streak-flame { animation: none !important; filter: none; }
   .habit-streak-summary.is-active .habit-streak-flame,
   .habit-card--celebrate,
   .habit-card--celebrate .quest-completion-stamp,
