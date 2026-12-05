@@ -1,5 +1,5 @@
 /*
- * MI PROGRESO V1.10.1 — rachas por categoría y habilidades completas en el resumen.
+ * MI PROGRESO V1.10.2 — estilo minimalista y señalización animada de rachas.
  * HTML define la estructura; este archivo gestiona estado, eventos,
  * validación, renderizado y comunicación con Supabase.
  */
@@ -934,13 +934,17 @@
         return `<span class="dashboard-streak-week ${level}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"></span>`;
       }).join("");
 
-      return `<article class="dashboard-category-streak" style="--streak-color:${escapeHtml(item.color)}">
+      const activeFlame = item.streak.current > 0
+        ? `<svg class="dashboard-streak-flame" viewBox="0 0 24 24" role="img" aria-label="Racha activa" focusable="false"><path d="M12 22c4.2 0 7-2.8 7-6.7 0-3.1-2-5.4-4.3-7.8-.1 2.1-1 3.3-2.6 4.1C12.6 7.4 10.7 4.5 8.2 2 8.5 6.9 5 9 5 14.8 5 19 7.8 22 12 22Z"/><path d="M12 22c-1.6 0-2.8-1.2-2.8-2.8 0-1.2.7-2.3 2.2-3.6.5 1.1 1.3 1.8 2.3 2.4.7.6 1.1 1.3 1.1 2.1 0 1.1-1.1 1.9-2.8 1.9Z"/></svg>`
+        : "";
+
+      return `<article class="dashboard-category-streak ${item.streak.current > 0 ? "is-active" : ""}" style="--streak-color:${escapeHtml(item.color)}">
         <div class="dashboard-category-streak-head">
           <span class="dashboard-category-streak-name"><i></i><strong>${escapeHtml(item.name)}</strong></span>
           <strong class="dashboard-category-streak-rate">${percent === null ? "—" : `${percent}%`}</strong>
         </div>
         <div class="dashboard-category-streak-track" role="progressbar" aria-label="Cumplimiento semanal de ${escapeHtml(item.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${width}"><span style="width:${width}%"></span></div>
-        <div class="dashboard-category-streak-meta"><small>${weeklyText}</small><strong>${currentText}</strong></div>
+        <div class="dashboard-category-streak-meta"><small>${weeklyText}</small><strong class="dashboard-category-streak-status">${currentText}${activeFlame}</strong></div>
         <div class="dashboard-streak-history" aria-label="Historial de cumplimiento de las últimas ocho semanas">${weekCells}</div>
       </article>`;
     }).join("") || `<div class="empty-state compact-empty">Todavía no tienes hábitos activos. Crea uno para comenzar a construir rachas por categoría.</div>`;
@@ -961,9 +965,12 @@
       const count = item.streak.current || item.streak.best;
       const unit = getHabitStreakUnit(item.habit, count);
       const status = item.habit.habit_type === "negative" ? "Límite respetado" : (item.isRecord ? "Mejor racha" : "Racha actual");
-      return `<div class="dashboard-top-streak-row">
+      const activeFlame = item.streak.current > 0
+        ? `<svg class="dashboard-streak-flame" viewBox="0 0 24 24" role="img" aria-label="Racha activa" focusable="false"><path d="M12 22c4.2 0 7-2.8 7-6.7 0-3.1-2-5.4-4.3-7.8-.1 2.1-1 3.3-2.6 4.1C12.6 7.4 10.7 4.5 8.2 2 8.5 6.9 5 9 5 14.8 5 19 7.8 22 12 22Z"/><path d="M12 22c-1.6 0-2.8-1.2-2.8-2.8 0-1.2.7-2.3 2.2-3.6.5 1.1 1.3 1.8 2.3 2.4.7.6 1.1 1.3 1.1 2.1 0 1.1-1.1 1.9-2.8 1.9Z"/></svg>`
+        : "";
+      return `<div class="dashboard-top-streak-row ${item.streak.current > 0 ? "is-active" : ""}">
         <div class="dashboard-top-streak-copy"><strong>${escapeHtml(item.habit.title)}</strong><small>${escapeHtml(item.category?.name || "Sin categoría")} · ${status}</small></div>
-        <span class="dashboard-top-streak-value"><strong>${count}</strong><small>${unit}</small></span>
+        <span class="dashboard-top-streak-value ${item.streak.current > 0 ? "is-active" : ""}"><strong>${count}</strong><small>${unit}</small>${activeFlame}</span>
       </div>`;
     }).join("");
     topHabitsHost.innerHTML = `<div class="dashboard-top-streak-heading"><strong>${topHeading}</strong><span>Hábitos destacados</span></div>${topRows || `<p class="dashboard-top-streak-empty">Cuando completes tus hábitos, aquí aparecerán tus rachas personales.</p>`}`;
