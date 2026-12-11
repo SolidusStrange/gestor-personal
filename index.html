@@ -2,12 +2,12 @@
 <html lang="es" data-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f3f5f7"><title>Mi Progreso V1.10.2 · Aventura personal</title>
+  <meta name="theme-color" content="#f3f5f7"><title>Mi Progreso V1.10.4 · Aventura personal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.10.2">
+  <link rel="stylesheet" href="styles.css?v=1.10.4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script><script src="theme.js" defer></script><script src="app.js?v=1.10.2" defer></script>
+  <script src="supabase-config.js"></script><script src="theme.js" defer></script><script src="app.js?v=1.10.4" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -103,7 +103,7 @@
 
     <section id="habits-view" class="view" hidden>
       <div class="section-heading"><div><div class="eyebrow">CONSTANCIA</div><h2>Hábitos</h2><p class="muted">Revisa la constancia por categoría y mantén rachas adaptadas a la frecuencia de cada hábito.</p></div><div class="action-row"><button type="button" class="secondary" id="create-category-habit-open" data-open-category>+ Categoría</button><button class="primary" data-open-habit>+ Crear hábito</button></div></div>
-      <div class="info-strip">Los heatmaps muestran tu actividad por categoría durante los últimos 365 días, en un calendario anual al estilo Anki. Cada columna representa una semana y cada cuadro un día: rojo indica un cumplimiento bajo y verde uno alto. Los hábitos semanales se resumen por separado. Cada hábito también conserva su racha actual, récord personal e hitos; los días no programados no cortan la racha.</div>
+      <div class="info-strip">Los heatmaps muestran tu actividad por categoría durante los últimos 365 días, en un calendario anual al estilo Anki. Cada columna representa una semana y cada cuadro un día: la escala global va de rojo (sin cumplimiento) a verde (cumplimiento completo), independientemente del color de la categoría. Los hábitos semanales se resumen por separado. Cada hábito también conserva su racha actual, récord personal e hitos; los días no programados no cortan la racha.</div>
       <div class="filter-row habit-filter-row"><select id="habit-category-filter" aria-label="Filtrar hábitos por categoría"><option value="all">Todas las categorías</option></select></div>
       <div id="habit-list" class="habit-grid"></div>
 
@@ -186,7 +186,9 @@
 Resolver ejercicios
 Repasar errores"></textarea></label>
   <p class="hint task-steps-hint">Podrás marcar cada subtarea desde la tarjeta de la tarea. Al editarla, se conserva el avance de las subtareas que mantengan el mismo nombre.</p>
-  <div class="form-grid"><label>Fecha objetivo<input name="due_date" type="date"></label><label>Categoría<select name="category_id" id="task-category"><option value="">Sin categoría</option></select></label></div>
+  <div class="form-grid"><label>Fecha objetivo<input name="due_date" type="date"></label><label>Hora (opcional)<input name="due_time" type="time" step="60"></label></div>
+  <p class="hint">Con fecha y hora podrás crear el evento en Google Calendar desde la tarea. Se propone una duración inicial de 30 minutos, que puedes cambiar antes de guardarlo.</p>
+  <label>Categoría<select name="category_id" id="task-category"><option value="">Sin categoría</option></select></label>
   <label>Dificultad de la misión<select name="difficulty_stars" id="task-difficulty"><option value="1">★☆☆☆☆ · 1 estrella · 10 XP</option><option value="2">★★☆☆☆ · 2 estrellas · 15 XP</option><option value="3" selected>★★★☆☆ · 3 estrellas · 20 XP</option><option value="4">★★★★☆ · 4 estrellas · 35 XP</option><option value="5">★★★★★ · 5 estrellas · 50 XP</option></select></label>
   <p class="hint" id="task-xp-hint">Al completar esta tarea recibirás 20 XP. Se otorgan una sola vez.</p>
   <div class="modal-actions"><button type="button" class="secondary" data-close="task-dialog">Cancelar</button><button type="submit" class="primary" id="task-save-button">Guardar tarea</button></div>

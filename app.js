@@ -1,5 +1,5 @@
 /*
- * MI PROGRESO V1.10.3 — acentos por categoría y personalización visual documentada.
+ * MI PROGRESO V1.10.4 — acentos por categoría y personalización visual documentada.
  * HTML define la estructura; este archivo gestiona estado, eventos,
  * validación, renderizado y comunicación con Supabase.
  */
@@ -312,6 +312,38 @@
     renderCategorySkillBars("#dashboard-category-skills", true);
     return total;
   }
+  // Abre una plantilla de evento de Google Calendar con la fecha/hora de la tarea.
+  // Si solo hay fecha, se crea un evento de día completo. Las tareas con hora
+  // parten a esa hora y reciben una duración inicial de 30 minutos, ajustable en Calendar.
+  function googleCalendarTaskUrl(task) {
+    if (!task?.due_date) return "";
+    const params = new URLSearchParams({ action: "TEMPLATE", text: task.title || "Tarea de Mi Progreso" });
+    const description = [task.description || "", "Creada desde Mi Progreso."].filter(Boolean).join("\n\n");
+    if (description) params.set("details", description);
+
+    const compactDate = value => String(value).replaceAll("-", "");
+    if (task.due_time) {
+      const [year, month, day] = String(task.due_date).split("-").map(Number);
+      const [hour, minute] = String(task.due_time).slice(0, 5).split(":").map(Number);
+      const start = new Date(year, month - 1, day, hour, minute, 0, 0);
+      if (!Number.isFinite(start.getTime())) return "";
+      const end = new Date(start.getTime() + 30 * 60 * 1000);
+      const formatLocal = date => `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}T${String(date.getHours()).padStart(2, "0")}${String(date.getMinutes()).padStart(2, "0")}00`;
+      const timezone = "America/Santiago"; // zona horaria de las tareas personales
+      params.set("dates", `${formatLocal(start)}/${formatLocal(end)}`);
+      params.set("stz", timezone);
+      params.set("etz", timezone);
+    } else {
+      params.set("dates", `${compactDate(task.due_date)}/${compactDate(addDaysISO(task.due_date, 1))}`);
+    }
+    return `https://calendar.google.com/calendar/r/eventedit?${params.toString()}`;
+  }
+
+  function taskScheduleLabel(task) {
+    if (!task?.due_date) return "Sin fecha objetivo";
+    return `Objetivo: ${fmtDate(task.due_date)}${task.due_time ? ` · ${String(task.due_time).slice(0, 5)}` : " · Día completo"}`;
+  }
+
   function taskRow(task, compact = false) {
     const category = state.categories.find(cat => cat.id === task.category_id);
     const stars = getStars(task.difficulty_stars ?? task.difficulty);
@@ -321,6 +353,8 @@
     const completedSubtasks = subtasks.filter(step => Boolean(step.is_completed)).length;
     const completedStamp = done ? questCompletionStamp("MISIÓN COMPLETADA", fmtDateTime(task.completed_at)) : "";
     const ribbons = `<div class="quest-ribbon-group">${difficultyMarkup(stars, xpForTask(stars))}${categoryRibbon(category)}</div>`;
+    const calendarUrl = !compact && !done && !archived ? googleCalendarTaskUrl(task) : "";
+    const calendarLink = calendarUrl ? `<a class="task-calendar-link" href="${escapeHtml(calendarUrl)}" target="_blank" rel="noopener noreferrer" title="Crear un evento en Google Calendar">↗ Añadir a Google Calendar</a>` : "";
     const subtasksMarkup = subtasks.length && !compact ? `<div class="task-subtasks">
       <div class="task-subtasks-heading"><strong>Subtareas</strong><span>${completedSubtasks}/${subtasks.length} completadas</span></div>
       <div class="task-subtasks-list">${subtasks.map((step, index) => `<label class="task-subtask ${step.is_completed ? "is-complete" : ""}">
@@ -335,7 +369,7 @@
         <div class="task-title"><span>${escapeHtml(task.title)}</span></div>
         ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ""}
         ${completedStamp}
-        <div class="task-meta"><span>${task.due_date ? `Objetivo: ${fmtDate(task.due_date)}` : "Sin fecha objetivo"}</span>${archived ? `<span class="muted">Archivada ${fmtDateTime(task.archived_at)}</span>` : ""}</div>
+        <div class="task-meta"><span>${taskScheduleLabel(task)}</span>${calendarLink}${archived ? `<span class="muted">Archivada ${fmtDateTime(task.archived_at)}</span>` : ""}</div>
         ${subtasksMarkup}
       </div>
       ${compact ? "" : `<div class="task-actions"><button class="icon-button" data-action="edit-task" title="Editar misión" aria-label="Editar misión">✎</button>${archived ? `<button class="icon-button" data-action="restore-task" title="Restaurar">↶</button>` : `<button class="icon-button" data-action="archive-task" title="Archivar">▣</button>`}<button class="icon-button danger-text" data-action="delete-task" title="Eliminar definitivamente">×</button></div>`}
@@ -390,7 +424,10 @@
 
     renderDashboardStreaks();
 
-    const activeTasks = state.tasks.filter(task => !task.archived_at && !task.completed_at).sort((a, b) => (a.due_date || "9999").localeCompare(b.due_date || "9999"));
+    const activeTasks = state.tasks.filter(task => !task.archived_at && !task.completed_at).sort((a, b) => {
+      const key = task => task.due_date ? `${task.due_date}T${task.due_time || "00:00"}` : "9999-12-31T23:59";
+      return key(a).localeCompare(key(b));
+    });
     const todaysHabits = state.habits.filter(isHabitScheduledToday);
     $("#dashboard-task-list").innerHTML = activeTasks.slice(0, 6).map(task => taskRow(task, true)).join("") || `<div class="empty-state">No tienes tareas pendientes. Crea una para empezar.</div>`;
     $("#dashboard-habit-list").innerHTML = todaysHabits.slice(0, 6).map(habit => habitCompact(habit)).join("") || `<div class="empty-state">Todavía no has creado hábitos.</div>`;
@@ -422,7 +459,9 @@
     if (catFilter === "none") rows = rows.filter(t => !t.category_id);
     else if (catFilter !== "all") rows = rows.filter(t => t.category_id === catFilter);
     if (search) rows = rows.filter(t => `${t.title} ${t.description}`.toLocaleLowerCase("es").includes(search));
-    rows.sort((a, b) => Number(Boolean(a.completed_at)) - Number(Boolean(b.completed_at)) || (a.due_date || "9999").localeCompare(b.due_date || "9999"));
+    rows.sort((a, b) => Number(Boolean(a.completed_at)) - Number(Boolean(b.completed_at)) ||
+      (a.due_date || "9999").localeCompare(b.due_date || "9999") ||
+      String(a.due_time || "00:00").localeCompare(String(b.due_time || "00:00")));
     $("#task-list").innerHTML = rows.map(task => taskRow(task)).join("") || `<div class="empty-state panel">No hay tareas para este filtro.</div>`;
     $("#category-strip").innerHTML = state.categories.map(cat => {
       const taskCount = state.tasks.filter(t => t.category_id === cat.id && !t.archived_at).length;
@@ -650,6 +689,58 @@
     return milestones.find(value => value > streak) || (Math.ceil((streak + 1) / 50) * 50);
   }
 
+  // Gráfico por hábito cuantitativo: muestra los últimos 14 registros
+  // y una línea de referencia para la meta mínima o el límite máximo.
+  function renderHabitValueChart(habit) {
+    const records = state.habitLogs
+      .filter(log => log.habit_id === habit.id && log.completed_on && log.quantity_value !== null && log.quantity_value !== undefined && Number.isFinite(Number(log.quantity_value)))
+      .sort((a, b) => a.completed_on.localeCompare(b.completed_on))
+      .slice(-14)
+      .map(log => ({ date: log.completed_on, value: Number(log.quantity_value) }));
+    const isNegative = habit.habit_type === "negative";
+    const target = Number(isNegative ? habit.max_value : habit.target_value);
+    const unit = habit.unit || "unidades";
+    const targetLabel = isNegative ? "Límite máximo" : "Meta mínima";
+
+    if (!records.length) {
+      return `<div class="habit-value-chart-empty">Todavía no hay registros de cantidad para construir el gráfico. Registra este hábito y aparecerá aquí su evolución.</div>`;
+    }
+    if (!Number.isFinite(target) || target < 0) {
+      return `<div class="habit-value-chart-empty">No se encontró una meta válida para dibujar la línea de referencia.</div>`;
+    }
+
+    const width = 680, height = 220, left = 48, right = 20, top = 25, bottom = 42;
+    const plotWidth = width - left - right, plotHeight = height - top - bottom;
+    const maximum = Math.max(1, target, ...records.map(item => item.value)) * 1.18;
+    const xAt = index => records.length === 1 ? left + plotWidth / 2 : left + (index / (records.length - 1)) * plotWidth;
+    const yAt = value => top + ((maximum - value) / maximum) * plotHeight;
+    const gridValues = [0, maximum / 2, maximum];
+    const grid = gridValues.map(value => {
+      const y = yAt(value);
+      return `<line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" class="habit-value-chart-grid"/><text x="${left - 10}" y="${y + 4}" class="habit-value-chart-axis" text-anchor="end">${Math.round(value)}</text>`;
+    }).join("");
+    const targetY = yAt(target);
+    const targetLine = `<line x1="${left}" y1="${targetY}" x2="${width - right}" y2="${targetY}" class="habit-value-chart-target"/><text x="${width - right}" y="${Math.max(13, targetY - 7)}" class="habit-value-chart-target-label" text-anchor="end">${targetLabel}: ${target.toLocaleString("es-CL")} ${escapeHtml(unit)}</text>`;
+    const points = records.map((item, index) => ({ ...item, x: xAt(index), y: yAt(item.value) }));
+    const line = points.length > 1
+      ? `<path d="${points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ")}" class="habit-value-chart-line"/>`
+      : "";
+    const markers = points.map(point => `<circle cx="${point.x}" cy="${point.y}" r="4.5" class="habit-value-chart-point"><title>${fmtDate(point.date)}: ${point.value.toLocaleString("es-CL")} ${escapeHtml(unit)}</title></circle>`).join("");
+    const labelIndexes = [...new Set([0, Math.floor((records.length - 1) / 2), records.length - 1])];
+    const labels = labelIndexes.map(index => {
+      const point = points[index];
+      const [year, month, day] = point.date.split("-");
+      return `<text x="${point.x}" y="${height - 14}" class="habit-value-chart-axis" text-anchor="middle">${day}/${month}</text>`;
+    }).join("");
+    const latest = records[records.length - 1].value;
+    const performance = isNegative
+      ? (latest <= target ? "Dentro del límite" : `Superó el límite en ${(latest - target).toLocaleString("es-CL")} ${unit}`)
+      : (latest >= target ? `Meta superada en ${(latest - target).toLocaleString("es-CL")} ${unit}` : `Faltan ${(target - latest).toLocaleString("es-CL")} ${unit} para la meta`);
+    return `<div class="habit-value-chart-summary"><strong>Último registro: ${latest.toLocaleString("es-CL")} ${escapeHtml(unit)}</strong><span>${escapeHtml(performance)}</span></div>
+      <svg class="habit-value-chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolución de ${escapeHtml(habit.title)} durante los últimos ${records.length} registros, con referencia de ${target} ${escapeHtml(unit)}">${grid}${targetLine}${line}${markers}${labels}</svg>
+      <small class="habit-value-chart-footnote">Últimos ${records.length} registros · la línea discontinua representa la ${isNegative ? "cantidad máxima permitida" : "meta mínima"}.</small>`;
+  }
+
   function renderHabitCard(habit) {
     const done = isHabitDoneThisPeriod(habit);
     const logs = state.habitLogs.filter(log => log.habit_id === habit.id).length;
@@ -697,6 +788,9 @@
       <div class="habit-streak-track" role="progressbar" aria-label="Progreso hacia el siguiente hito de racha" aria-valuemin="0" aria-valuemax="${nextMilestone}" aria-valuenow="${Math.min(streak.current, nextMilestone)}"><span style="width:${streakProgress}%"></span></div>
       <small>${streak.current >= nextMilestone ? "Hito alcanzado" : `Siguiente hito: ${nextMilestone} ${streakUnit}`}</small>
     </div>`;
+    const valueChartMarkup = habit.tracking_mode === "quantity" || habit.habit_type === "negative"
+      ? `<div class="habit-value-chart-control"><button type="button" class="secondary small" data-action="toggle-habit-chart" aria-expanded="false">Ver evolución</button><span>Valores registrados</span></div><div class="habit-value-chart-panel" data-habit-chart-panel hidden>${renderHabitValueChart(habit)}</div>`
+      : "";
     return `<article class="panel habit-card quest-card category-themed ${done ? "is-complete" : ""}" style="${categoryStyle(category)}" data-habit-id="${habit.id}">
       <div class="quest-top-line"><span class="quest-kicker">${kindLabel}</span>${ribbons}</div>
       <div class="habit-card-title-row"><span class="habit-symbol" aria-hidden="true">${habit.habit_type === "negative" ? "↓" : "↻"}</span><div class="habit-card-title-copy"><h3>${escapeHtml(habit.title)}</h3><p class="muted">${escapeHtml(habit.description || freq)}</p></div></div>
@@ -704,6 +798,7 @@
       ${streakMarkup}
       ${stamp}
       ${currentProgress ? `<div class="habit-current-progress">${escapeHtml(currentProgress)}</div>` : ""}
+      ${valueChartMarkup}
       ${habit.tracking_mode === "checklist" && steps.length ? `<div class="habit-step-preview">${steps.slice(0, 4).map(step => `<span>${escapeHtml(step.title)}</span>`).join("")}${steps.length > 4 ? `<small>+${steps.length - 4} más</small>` : ""}</div>` : ""}
       <div class="habit-card-foot"><span class="muted">${freq} · ${logs} registros</span><button class="primary small" data-action="record-habit" ${recordDisabled ? "disabled" : ""}>${recordLabel}</button></div>
       <div class="habit-card-actions"><button class="text-button" data-action="edit-habit">Editar</button><button class="text-button danger-text" data-action="delete-habit">Eliminar</button></div>
@@ -1771,7 +1866,7 @@
     const form = $("#task-form"); form.reset(); form.elements.id.value = task?.id || "";
     $("#task-dialog-title").textContent = task ? "Editar tarea" : "Crear tarea";
     form.elements.title.value = task?.title || ""; form.elements.description.value = task?.description || "";
-    form.elements.due_date.value = task?.due_date || ""; form.elements.category_id.value = task?.category_id || "";
+    form.elements.due_date.value = task?.due_date || ""; form.elements.due_time.value = task?.due_time ? String(task.due_time).slice(0, 5) : ""; form.elements.category_id.value = task?.category_id || "";
     form.elements.steps.value = getTaskSubtasks(task).map(step => step.title || "").join("\n");
     form.elements.difficulty_stars.value = String(getStars(task?.difficulty_stars ?? task?.difficulty));
     updateTaskXpHint(); openDialog("task-dialog");
@@ -1957,11 +2052,15 @@
       const previous = previousSteps.find(step => String(step.title || "").toLocaleLowerCase("es") === title.toLocaleLowerCase("es"));
       return { title, is_completed: Boolean(previous?.is_completed), sort_order: index };
     });
+    const dueDate = form.elements.due_date.value || null;
+    const dueTime = form.elements.due_time.value || null;
+    if (dueTime && !dueDate) return setNotice("Para asignar una hora, primero selecciona una fecha.", "error");
     const payload = {
       user_id: state.user.id,
       title: form.elements.title.value.trim(),
       description: form.elements.description.value.trim(),
-      due_date: form.elements.due_date.value || null,
+      due_date: dueDate,
+      due_time: dueTime,
       category_id: form.elements.category_id.value || null,
       difficulty_stars: stars,
       difficulty: legacyDifficultyForStars(stars),
@@ -2166,6 +2265,15 @@
     const button = event.target.closest("[data-action]"); const card = event.target.closest("[data-habit-id]");
     if (!button || !card) return;
     const habit = state.habits.find(item => item.id === card.dataset.habitId); if (!habit) return;
+    if (button.dataset.action === "toggle-habit-chart") {
+      const panel = card.querySelector("[data-habit-chart-panel]");
+      if (!panel) return;
+      const willExpand = panel.hidden;
+      panel.hidden = !willExpand;
+      button.setAttribute("aria-expanded", String(willExpand));
+      button.textContent = willExpand ? "Ocultar evolución" : "Ver evolución";
+      return;
+    }
     if (button.dataset.action === "complete-habit" || button.dataset.action === "record-habit") completeHabit(habit);
     if (button.dataset.action === "edit-habit") openHabit(habit);
     if (button.dataset.action === "delete-habit") deleteHabit(habit);

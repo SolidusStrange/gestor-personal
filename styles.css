@@ -36,6 +36,13 @@
   /* GRÁFICOS: líneas guía y color predeterminado de la serie. */
   --chart-grid: #e3e9ed;
   --chart-line: #4f8f81;
+  /* HEATMAP GLOBAL: no depende del color individual de la categoría. */
+  --heatmap-none: #eef2f4;
+  --heatmap-miss: #b9343d;
+  --heatmap-low: #d96b4d;
+  --heatmap-medium: #e49c50;
+  --heatmap-high: #a8c36a;
+  --heatmap-complete: #4b9b70;
   --shadow: 0 10px 30px rgba(31, 48, 59, .055);
   --sidebar-width: 238px;
   font-family: "DM Sans", Arial, sans-serif;
@@ -70,6 +77,13 @@
   /* GRÁFICOS EN TEMA OSCURO. */
   --chart-grid: #303832;
   --chart-line: #32c875;
+  /* HEATMAP GLOBAL OSCURO: rojo para incumplimiento y verde para completo. */
+  --heatmap-none: #29302b;
+  --heatmap-miss: #8f303d;
+  --heatmap-low: #b85e49;
+  --heatmap-medium: #bd8144;
+  --heatmap-high: #698f53;
+  --heatmap-complete: #347e5b;
   --shadow: none;
 }
 
@@ -1850,4 +1864,114 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 }
 @media (min-width: 1101px) {
   .progress-summary { grid-template-columns: minmax(0,1.45fr) repeat(3, minmax(0,.8fr)); }
+}
+
+
+/* =========================================================
+   V1.10.4 — HEATMAP GLOBAL Y GRÁFICO DE VALORES POR HÁBITO
+   Heatmap: rojo/verde fijo, sin heredar el color de la categoría.
+   Gráfico cuantitativo: línea de registros + referencia de meta/límite.
+   ========================================================= */
+.habit-category-section .category-heatmap-cell[data-level="none"] { background: var(--heatmap-none); }
+.habit-category-section .category-heatmap-cell[data-level="0"] { background: var(--heatmap-miss); }
+.habit-category-section .category-heatmap-cell[data-level="1"] { background: var(--heatmap-low); }
+.habit-category-section .category-heatmap-cell[data-level="2"] { background: var(--heatmap-medium); }
+.habit-category-section .category-heatmap-cell[data-level="3"] { background: color-mix(in srgb, var(--heatmap-medium) 55%, var(--heatmap-high)); }
+.habit-category-section .category-heatmap-cell[data-level="4"] { background: var(--heatmap-high); }
+.habit-category-section .category-heatmap-cell[data-level="5"] { background: var(--heatmap-complete); }
+.habit-category-section .category-heatmap-cell[data-level="pending"] {
+  background: var(--surface-soft);
+  border: 1px dashed var(--primary);
+}
+
+.habit-value-chart-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+.habit-value-chart-control > span {
+  color: var(--text-faint);
+  font-size: 10px;
+}
+.habit-value-chart-panel {
+  margin-top: 9px;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+.habit-value-chart-panel[hidden] { display: none !important; }
+.habit-value-chart-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 12px;
+  margin: 0 2px 5px;
+  font-size: 10px;
+}
+.habit-value-chart-summary strong { color: var(--text); }
+.habit-value-chart-summary span { color: var(--text-soft); }
+.habit-value-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.habit-value-chart-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  opacity: .8;
+}
+.habit-value-chart-axis {
+  fill: var(--text-faint);
+  font: 10px "DM Sans", Arial, sans-serif;
+}
+.habit-value-chart-target {
+  stroke: var(--dash-fire-outer);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  opacity: .95;
+}
+.habit-value-chart-target-label {
+  fill: var(--dash-fire-outer);
+  font: 600 10px "DM Sans", Arial, sans-serif;
+}
+.habit-value-chart-line {
+  fill: none;
+  stroke: var(--category-color, var(--chart-line));
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.habit-value-chart-point {
+  fill: var(--category-color, var(--chart-line));
+  stroke: var(--surface-soft);
+  stroke-width: 2;
+}
+.habit-value-chart-footnote,
+.habit-value-chart-empty {
+  display: block;
+  color: var(--text-faint);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.habit-value-chart-empty { padding: 10px 2px 3px; }
+.task-calendar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary-strong);
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.task-calendar-link:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .habit-value-chart-panel { padding: 8px 5px 6px; }
+  .habit-value-chart-summary { flex-direction: column; gap: 3px; }
+  .task-calendar-link { font-size: 9px; }
 }
