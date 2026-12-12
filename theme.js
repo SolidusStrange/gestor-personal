@@ -1,28 +1,40 @@
-/* Tema claro/nocturno. La preferencia se almacena localmente por navegador. */
 (() => {
-  "use strict";
-  const KEY = "mi-progreso-theme";
+  const key = "mi-progreso-theme";
   const root = document.documentElement;
   const meta = document.querySelector('meta[name="theme-color"]');
-  const buttons = [...document.querySelectorAll(".theme-toggle")];
-  function apply(theme, persist = true) {
+  let buttons;
+
+  function apply(theme) {
     const dark = theme === "dark";
     root.dataset.theme = dark ? "dark" : "light";
-    buttons.forEach(btn => {
-      const label = btn.querySelector(".theme-toggle-label");
-      const icon = btn.querySelector(".theme-icon");
-      btn.setAttribute("aria-pressed", String(dark));
-      btn.setAttribute("aria-label", dark ? "Activar modo claro" : "Activar modo nocturno");
-      btn.title = dark ? "Cambiar a modo claro" : "Cambiar a modo nocturno";
-      if (label) label.textContent = dark ? "Modo claro" : "Modo nocturno";
-      if (icon) icon.textContent = dark ? "☀" : "☾";
+    if (!buttons) return;
+    if (meta) meta.content = getComputedStyle(root).getPropertyValue("--bg").trim();
+
+    buttons.forEach(button => {
+      const action = dark ? "Activar modo claro" : "Activar modo oscuro";
+      const label = button.querySelector(".theme-toggle-label");
+      button.setAttribute("aria-pressed", String(dark));
+      button.setAttribute("aria-label", action);
+      button.title = action;
+      button.querySelector(".theme-icon").textContent = dark ? "☀" : "☾";
+      if (label) label.textContent = dark ? "Modo claro" : "Modo oscuro";
     });
-    if (meta) meta.content = dark ? "#151b20" : "#f3f5f7";
-    if (persist) { try { localStorage.setItem(KEY, dark ? "dark" : "light"); } catch (_) {} }
   }
-  let initial = "light";
-  try { initial = localStorage.getItem(KEY) === "dark" ? "dark" : "light"; } catch (_) {}
-  buttons.forEach(btn => btn.addEventListener("click", () => apply(root.dataset.theme === "dark" ? "light" : "dark")));
-  window.addEventListener("storage", e => { if (e.key === KEY) apply(e.newValue, false); });
-  apply(initial, false);
+
+  try { apply(localStorage.getItem(key)); } catch (_) {}
+
+  document.addEventListener("DOMContentLoaded", () => {
+    buttons = document.querySelectorAll(".theme-toggle");
+    apply(root.dataset.theme);
+
+    buttons.forEach(button => button.addEventListener("click", () => {
+      const theme = root.dataset.theme === "dark" ? "light" : "dark";
+      apply(theme);
+      try { localStorage.setItem(key, theme); } catch (_) {}
+    }));
+  });
+
+  window.addEventListener("storage", event => {
+    if (event.key === key) apply(event.newValue);
+  });
 })();

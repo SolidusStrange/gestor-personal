@@ -1,0 +1,154 @@
+/* Base y componentes compartidos por index.html y login.html. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--bg); }
+body { margin: 0; color: var(--text); font: 14px/1.5 var(--font); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  color: var(--text);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--control-radius);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 20px;
+}
+
+.primary, .secondary, .theme-toggle {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  padding: 8px 13px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.primary {
+  border-color: transparent;
+  background: var(--button-bg);
+  color: var(--button-text);
+}
+
+.primary:hover:not(:disabled) { background: var(--button-hover); }
+.secondary:hover:not(:disabled), .theme-toggle:hover { background: var(--surface-muted); }
+.theme-toggle { border-color: transparent; background: transparent; color: var(--text-soft); }
+.theme-icon { font-size: 16px; line-height: 1; }
+
+input, select, textarea {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  padding: 10px 11px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+input::placeholder, textarea::placeholder { color: var(--text-faint); }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+/* Paneles y acciones auxiliares */
+
+.panel {
+  min-width: 0;
+  padding: var(--panel-padding, 19px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.panel-heading, .section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-heading { margin-bottom: 12px; }
+.panel-heading h3 { margin: 0; font-size: 16px; font-weight: 750; letter-spacing: -.02em; }
+
+.small { min-height: 32px; padding: 6px 10px; font-size: 12px; }
+.muted { color: var(--text-soft); }
+.danger-text { color: var(--red) !important; }
+.eyebrow { color: var(--text-faint); font-size: var(--font-size-caption); letter-spacing: .07em; font-weight: 700; }
+
+.text-button {
+  border: 0;
+  border-radius: 4px;
+  padding: 3px;
+  background: transparent;
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.text-button:hover { text-decoration: underline; }
+
+.icon-button {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 16px;
+}
+
+.icon-button:hover { background: var(--surface-muted); color: var(--text); }
+
+.category-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--category-color);
+}
+
+/* Barra de progreso. Cada sección puede cambiar la altura y --progress-color. */
+.progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--progress-color, var(--primary));
+  transition: width .3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill { transition: none; }
+}

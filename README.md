@@ -2,6 +2,20 @@
 
 Aplicación estática HTML/CSS/JavaScript conectada a Supabase Auth, PostgreSQL y Storage. Esta versión incorpora categorías compartidas entre tareas y hábitos, color personalizado por categoría y filtros analíticos.
 
+## Personalizar la interfaz
+
+| Qué cambiar | Dónde |
+| --- | --- |
+| Fondo, superficies, texto, acentos y estados de los temas claro y oscuro | [theme.css](theme.css) |
+| Botones, campos, paneles, indicadores de categoría y barras de progreso | [components.css](components.css) |
+| Barra lateral, ancho del contenido y distribución general | [styles.css](styles.css) |
+| Tarjetas y gráficos de cada vista | [views.css](views.css), con encabezados por función |
+| Estructura de las secciones y contenido generado a partir de los datos | [index.html](index.html) y [app.js](app.js) |
+| Iconos opcionales de los rangos | [assets/icons/icons.js](assets/icons/icons.js) |
+| Diseño específico de la pantalla de acceso | [login.css](login.css) |
+
+Para cambiar un color de categoría, abre **Tareas → Tus categorías**. El color se guarda con la categoría y se aplica en ambos temas. En CSS, `--category-color` controla su presentación y define el tono neutral de respaldo.
+
 ## Instalar V1.9.0
 
 1. Haz una copia de seguridad del repositorio actual.

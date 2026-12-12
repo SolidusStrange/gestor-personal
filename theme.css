@@ -1,0 +1,92 @@
+/* Paleta de Mi Progreso. Ajusta aquí ambos temas.
+   --bg es el fondo exterior, --sidebar la navegación y --surface el área de trabajo.
+   --primary se usa en enlaces, selección y foco. Los botones usan su propia escala gris. */
+:root {
+  color-scheme: light;
+
+  /* Superficies y texto */
+  --bg: #eeedef;
+  --sidebar: #f5f5f5;
+  --surface: #fff;
+  --surface-soft: #f7f7f7;
+  --surface-muted: #e7e7e7;
+  --text: #202020;
+  --text-soft: #555;
+  --text-faint: #6d6d6d;
+  --border: #dedede;
+
+  /* Enlaces y acciones */
+  --primary: #7451cb;
+  --primary-strong: #6540ba;
+  --primary-soft: #efe8fc;
+  --on-primary: #fff;
+  --button-bg: #292929;
+  --button-hover: #404040;
+  --button-text: #fff;
+
+  /* Estados y actividad */
+  --green: #287950;
+  --yellow: #885b13;
+  --red: #aa3d55;
+  --dash-fire-outer: #e76b32;
+  --dash-fire-core: #ffd166;
+  --dash-fire-glow: #e76b3257;
+  --heatmap-miss: #b9343d;
+  --heatmap-low: #d96b4d;
+  --heatmap-medium: #e49c50;
+  --heatmap-high: #a8c36a;
+  --heatmap-complete: #4b9b70;
+  --heatmap-none: var(--surface-muted);
+  --finish-bg: #337753;
+  --finish-text: #fff;
+
+  /* Valores compartidos por acceso y panel */
+  --radius: 14px;
+  --control-radius: 8px;
+  --font: "DM Sans", system-ui, sans-serif;
+  --font-size-caption: .75rem;
+  --font-size-label: .875rem;
+  --dialog-shadow: 0 24px 70px #0004;
+  --dialog-backdrop: #0008;
+  --medal-gradient: linear-gradient(90deg, #b87943, #bfc4cb, #d4aa35, #9ba4b3, #64a9be);
+  --category-color: var(--text-faint);
+  --chart-grid: var(--border);
+  --chart-line: var(--primary);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Superficies y texto */
+  --bg: #171717;
+  --sidebar: #252525;
+  --surface: #1e1e1e;
+  --surface-soft: #272727;
+  --surface-muted: #353535;
+  --text: #ededed;
+  --text-soft: #bcbcbc;
+  --text-faint: #a4a4a4;
+  --border: #393939;
+
+  /* Enlaces y acciones */
+  --primary: #b39aef;
+  --primary-strong: #c5b2f8;
+  --primary-soft: #3b3451;
+  --on-primary: #20172d;
+  --button-bg: #e4e4e4;
+  --button-hover: #fff;
+  --button-text: #222;
+
+  /* Estados y actividad */
+  --green: #83cda3;
+  --yellow: #edbf74;
+  --red: #f094a7;
+  --dash-fire-outer: #ff7a3d;
+  --dash-fire-core: #ffe08a;
+  --dash-fire-glow: #ff7a3d7a;
+  --heatmap-miss: #8f303d;
+  --heatmap-low: #b85e49;
+  --heatmap-medium: #bd8144;
+  --heatmap-high: #698f53;
+  --heatmap-complete: #347e5b;
+}

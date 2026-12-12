@@ -12,7 +12,7 @@
     feedback.classList.toggle("error", kind === "error");
     feedback.classList.toggle("success", kind === "success");
   }
-  function showSetup() { loginView.classList.add("hidden"); setupView.classList.remove("hidden"); message("Invitación verificada. Establece tu contraseña.", "success"); }
+  function showSetup() { loginView.hidden = true; setupView.hidden = false; message("Invitación verificada. Establece tu contraseña.", "success"); }
   async function initialize() {
     if (!client) { message("No se pudo cargar Supabase. Revisa tu conexión.", "error"); return; }
     const query = new URLSearchParams(location.search);

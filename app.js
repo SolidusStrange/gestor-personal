@@ -10,21 +10,19 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const TASK_XP = { easy: 10, medium: 20, hard: 35, epic: 50 };
   const HABIT_XP = { easy: 5, medium: 10, hard: 15, epic: 20 };
-  const DIFFICULTY_LABEL = { easy: "Fácil", medium: "Media", hard: "Difícil", epic: "Muy difícil" };
-  const DIFFICULTY_SYMBOL = { easy: "○", medium: "◐", hard: "◆", epic: "★" };
   const DEFAULT_CATEGORY_COLOR = "#6e9d91";
   // El costo del siguiente nivel aumenta 25 XP por nivel: 100, 125, 150…
   const RANKS = [
-    { level: 1, name: "Iniciado", symbol: "🌱", note: "Tus primeros pasos" },
-    { level: 3, name: "Aprendiz", symbol: "📘", note: "Construyes la base" },
-    { level: 5, name: "Explorador", symbol: "🧭", note: "Descubres tu ritmo" },
-    { level: 8, name: "Constante", symbol: "🌿", note: "La repetición se vuelve hábito" },
-    { level: 11, name: "Disciplinado", symbol: "🛡️", note: "Mantienes el compromiso" },
-    { level: 14, name: "Veterano", symbol: "⚔️", note: "Tu progreso se consolida" },
-    { level: 17, name: "Élite", symbol: "💠", note: "Destacas por constancia" },
-    { level: 21, name: "Maestro", symbol: "🏅", note: "Dominas tu sistema" },
-    { level: 26, name: "Leyenda", symbol: "👑", note: "Un recorrido excepcional" },
-    { level: 31, name: "Mítico", symbol: "✨", note: "Un nivel extraordinario" }
+    { level: 1, name: "Iniciado", note: "Tus primeros pasos" },
+    { level: 3, name: "Aprendiz", note: "Construyes la base" },
+    { level: 5, name: "Explorador", note: "Descubres tu ritmo" },
+    { level: 8, name: "Constante", note: "La repetición se vuelve hábito" },
+    { level: 11, name: "Disciplinado", note: "Mantienes el compromiso" },
+    { level: 14, name: "Veterano", note: "Tu progreso se consolida" },
+    { level: 17, name: "Élite", note: "Destacas por constancia" },
+    { level: 21, name: "Maestro", note: "Dominas tu sistema" },
+    { level: 26, name: "Leyenda", note: "Un recorrido excepcional" },
+    { level: 31, name: "Mítico", note: "Un nivel extraordinario" }
   ];
   const ACHIEVEMENTS = [
     { id: "first_task", icon: "✓", title: "Primer paso", description: "Completa tu primera tarea.", kind: "achievement" },
@@ -138,11 +136,18 @@
   }
 
   function setView(view) {
+    const changed = state.view !== view;
     state.view = view;
     const titles = { dashboard: "Resumen", tasks: "Tareas", projects: "Proyectos", habits: "Hábitos", missions: "Misiones", progress: "Experiencia", review: "Diario y revisión" };
     $$(".view").forEach(section => { section.hidden = section.id !== `${view}-view`; });
-    $$(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.view === view));
+    $$(".nav-item").forEach(button => {
+      const active = button.dataset.view === view;
+      button.classList.toggle("active", active);
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
     $("#page-title").textContent = titles[view] || "Resumen";
+    if (changed) window.scrollTo(0, 0);
   }
 
   function paintAvatar(containerSelector, imageSelector) {
@@ -213,22 +218,19 @@
   }
 
   function categoryStyle(category) {
-    const color = category?.color || DEFAULT_CATEGORY_COLOR;
-    return `--category-color:${escapeHtml(color)}`;
+    return category?.color ? `--category-color:${escapeHtml(category.color)}` : "";
   }
 
   function difficultyMarkup(value, xp) {
     const stars = getStars(value);
     const filled = "★".repeat(stars);
     const empty = "☆".repeat(5 - stars);
-    const rarity = ["", "common", "uncommon", "rare", "epic", "legendary"][stars];
-    return `<span class="quest-ribbon quest-difficulty-ribbon rarity-${stars}" title="Dificultad: ${stars} de 5 estrellas" aria-label="Dificultad ${stars} de 5 estrellas"><span class="quest-stars" aria-hidden="true"><span class="quest-stars-filled">${filled}</span><span class="quest-stars-empty">${empty}</span></span><span class="quest-difficulty-label">${stars}/5</span>${Number.isFinite(xp) ? `<span class="quest-ribbon-xp">${xp} XP</span>` : ""}</span>`;
+    return `<span class="quest-ribbon quest-difficulty-ribbon" title="Dificultad: ${stars} de 5 estrellas" aria-label="Dificultad ${stars} de 5 estrellas"><span class="quest-stars" aria-hidden="true"><span class="quest-stars-filled">${filled}</span><span class="quest-stars-empty">${empty}</span></span>${Number.isFinite(xp) ? `<span class="quest-ribbon-xp">${xp} XP</span>` : ""}</span>`;
   }
 
   function categoryRibbon(category) {
-    const color = category?.color || "#73808a";
     const name = category?.name || "Sin categoría";
-    return `<span class="quest-ribbon quest-category-ribbon" style="--ribbon-color:${escapeHtml(color)}" title="Categoría: ${escapeHtml(name)}"><span class="quest-category-dot" aria-hidden="true"></span>${escapeHtml(name)}</span>`;
+    return `<span class="quest-ribbon quest-category-ribbon" title="Categoría: ${escapeHtml(name)}"><span class="category-dot" aria-hidden="true"></span><span class="quest-category-name">${escapeHtml(name)}</span></span>`;
   }
 
   function questCompletionStamp(label, detail = "") {
@@ -270,21 +272,36 @@
     // En el resumen se muestran todas las categorías: la tarjeta crece con el contenido.
     host.innerHTML = rows.map(({ category, xp, progression }) => `
       <div class="category-skill-row" style="--skill-color:${escapeHtml(category.color || DEFAULT_CATEGORY_COLOR)}">
-        <div class="category-skill-top"><span class="category-skill-name"><i></i><strong>${escapeHtml(category.name)}</strong></span><span class="category-skill-level">Nivel ${progression.level}</span></div>
-        <div class="category-skill-track"><span style="width:${progression.percent}%"></span></div>
+        <div class="category-skill-top"><span class="category-skill-name"><i aria-hidden="true"></i><strong>${escapeHtml(category.name)}</strong></span><span class="category-skill-level">Nivel ${progression.level}</span></div>
+        <div class="progress-track category-skill-track" role="progressbar" aria-label="Progreso de ${escapeHtml(category.name)}" aria-valuemin="0" aria-valuemax="${progression.needed}" aria-valuenow="${progression.inLevel}"><span class="progress-fill" style="width:${progression.percent}%"></span></div>
         <div class="category-skill-meta"><span>${xp.toLocaleString("es-CL")} XP</span><span>${progression.inLevel}/${progression.needed} XP al siguiente nivel</span></div>
       </div>`).join("");
   }
 
+  function rankIconMarkup(rank) {
+    const path = window.miProgresoIcons?.ranks[rank.level];
+    return path ? `<img class="rank-icon" src="${escapeHtml(path)}" alt="" width="24" height="24">` : "";
+  }
+
+  function rankBadgeMarkup(rank) {
+    return `${rankIconMarkup(rank)}<span>${escapeHtml(rank.name)}</span>`;
+  }
+
   function renderRankLadder(progression) {
     if (!$("#rank-ladder")) return;
-    $("#current-rank-label").innerHTML = `${progression.rank.symbol} ${progression.rank.name}`;
+    $("#current-rank-label").innerHTML = rankBadgeMarkup(progression.rank);
     $("#rank-ladder").innerHTML = RANKS.map((rank, index) => {
       const unlocked = progression.level >= rank.level;
       const current = index === progression.rankIndex;
       return `<div class="rank-step ${unlocked ? "is-unlocked" : "is-locked"} ${current ? "is-current" : ""}">
-        <span class="rank-step-symbol">${rank.symbol}</span><span class="rank-step-copy"><strong>${rank.name}</strong><small>${rank.note}</small></span>
-        <span class="rank-step-level">Nivel ${rank.level} · ${xpAtLevel(rank.level).toLocaleString("es-CL")} XP</span><span class="rank-step-state">${current ? "Actual" : unlocked ? "Desbloqueado" : "Bloqueado"}</span>
+        <div class="rank-step-title">
+          ${rankIconMarkup(rank)}
+          <div class="rank-step-copy"><strong>${escapeHtml(rank.name)}</strong><small>${escapeHtml(rank.note)}</small></div>
+        </div>
+        <div class="rank-step-meta">
+          <span>Nivel ${rank.level} · ${xpAtLevel(rank.level).toLocaleString("es-CL")} XP</span>
+          <span class="rank-step-state">${current ? "Actual" : unlocked ? "Desbloqueado" : "Bloqueado"}</span>
+        </div>
       </div>`;
     }).join("");
   }
@@ -303,9 +320,7 @@
     setText("#xp-next", `${progression.inLevel} / ${progression.needed} XP para el siguiente nivel`);
     setWidth("#level-progress", progression.percent);
     setText("#level-caption", `Siguiente nivel: ${progression.needed - progression.inLevel} XP restantes.`);
-    setText("#rank-badge", `${progression.rank.symbol} ${progression.rank.name}`);
     setText("#rank-next-caption", nextText);
-    setText("#level-emblem", progression.rank.symbol);
     setText("#progress-xp-total", `${total} XP`);
     setText("#progress-level-caption", `Nivel ${progression.level} · ${progression.inLevel}/${progression.needed} XP hacia el siguiente nivel`);
     renderRankLadder(progression);
@@ -362,14 +377,14 @@
         <span>${escapeHtml(step.title)}</span>
       </label>`).join("")}</div>
     </div>` : compact && subtasks.length ? `<div class="task-subtasks-compact">${completedSubtasks}/${subtasks.length} subtareas completadas</div>` : "";
-    return `<article class="task-row quest-card category-themed ${done ? "is-complete" : ""} ${archived ? "is-archived" : ""}" style="${categoryStyle(category)}" data-task-id="${task.id}">
-      <label class="check-wrap quest-checkbox"><input type="checkbox" data-action="toggle-task" ${done ? "checked" : ""} ${archived ? "disabled" : ""} aria-label="Completar misión ${escapeHtml(task.title)}"><span class="custom-check"></span></label>
-      <div class="task-main quest-main">
-        <div class="quest-top-line"><span class="quest-kicker">MISIÓN PERSONAL</span>${ribbons}</div>
+    return `<article class="task-row category-themed ${done ? "is-complete" : ""} ${archived ? "is-archived" : ""}" style="${categoryStyle(category)}" data-task-id="${task.id}">
+      <label class="check-wrap"><input type="checkbox" data-action="toggle-task" ${done ? "checked" : ""} ${archived ? "disabled" : ""} aria-label="Completar misión ${escapeHtml(task.title)}"><span class="custom-check"></span></label>
+      <div class="task-main">
         <div class="task-title"><span>${escapeHtml(task.title)}</span></div>
         ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ""}
         ${completedStamp}
         <div class="task-meta"><span>${taskScheduleLabel(task)}</span>${calendarLink}${archived ? `<span class="muted">Archivada ${fmtDateTime(task.archived_at)}</span>` : ""}</div>
+        ${ribbons}
         ${subtasksMarkup}
       </div>
       ${compact ? "" : `<div class="task-actions"><button class="icon-button" data-action="edit-task" title="Editar misión" aria-label="Editar misión">✎</button>${archived ? `<button class="icon-button" data-action="restore-task" title="Restaurar">↶</button>` : `<button class="icon-button" data-action="archive-task" title="Archivar">▣</button>`}<button class="icon-button danger-text" data-action="delete-task" title="Eliminar definitivamente">×</button></div>`}
@@ -402,7 +417,7 @@
     const userLabel = state.user?.user_metadata?.full_name || state.user?.email?.split("@")[0] || "Mi perfil";
     $("#dashboard-profile-name").textContent = userLabel;
     $("#dashboard-profile-subtitle").textContent = state.user?.email || "Tu espacio personal";
-    $("#dashboard-profile-rank").textContent = `${progression.rank.symbol} ${progression.rank.name}`;
+    $("#dashboard-profile-rank").innerHTML = rankBadgeMarkup(progression.rank);
     $("#dashboard-profile-level").textContent = `Nivel ${progression.level}`;
     $("#dashboard-profile-xp").textContent = `${totalXp.toLocaleString("es-CL")} XP acumulados`;
     $("#dashboard-level-caption").textContent = progression.nextRank ? `Progreso hacia el nivel ${progression.level + 1}` : "Nivel máximo alcanzado";
@@ -609,7 +624,7 @@
           ? `Semana del ${fmtDate(weekStart)}: ${metrics.completed} de ${metrics.expected} hábitos semanales completados (${percent}%).`
           : `Semana del ${fmtDate(weekStart)}: sin hábitos semanales programados.`
         : `Semana del ${fmtDate(weekStart)}: período futuro.`;
-      return `<div class="category-heatmap-week category-heatmap-week--weekly" style="grid-column:${weekIndex + 2};" role="group" aria-label="Semana del ${escapeHtml(fmtDate(weekStart))}"><span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span></div>`;
+      return `<div class="category-heatmap-week" style="grid-column:${weekIndex + 2};" role="group" aria-label="Semana del ${escapeHtml(fmtDate(weekStart))}"><span class="category-heatmap-cell" data-level="${level}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="sr-only">${percent === null ? "Sin actividad" : `${percent}%`}</span></span></div>`;
     });
     const current = categoryWeekMetrics(weeklyHabits, currentWeek);
     const currentSummary = current.expected
@@ -764,7 +779,6 @@
       const checked = logSteps.filter(item => item.is_checked).length;
       currentProgress = `${checked}/${logSteps.length || steps.length} subtareas marcadas${currentLog.is_success ? " · Rutina completa" : " · Avance parcial"}`;
     } else if (currentLog && currentLog.is_success) currentProgress = "Registrado para este período";
-    const kindLabel = habit.habit_type === "negative" ? "HÁBITO A REDUCIR" : "RUTINA / HÁBITO";
     const category = state.categories.find(cat => cat.id === habit.category_id);
     const stars = getStars(habit.difficulty_stars ?? habit.difficulty);
     const ribbons = `<div class="quest-ribbon-group">${difficultyMarkup(stars, xpForHabit(stars))}${categoryRibbon(category)}</div>`;
@@ -785,15 +799,15 @@
         : (streak.best === 1 ? "día" : "días");
     const streakMarkup = `<div class="habit-streak-summary ${streak.current ? "is-active" : ""}">
       <div class="habit-streak-heading"><span class="habit-streak-current"><span class="habit-streak-flame" aria-hidden="true">🔥</span><strong>${streak.current} ${escapeHtml(streak.unit)} de racha</strong></span><span class="habit-streak-best">Récord: ${streak.best} ${escapeHtml(streakUnit)}</span></div>
-      <div class="habit-streak-track" role="progressbar" aria-label="Progreso hacia el siguiente hito de racha" aria-valuemin="0" aria-valuemax="${nextMilestone}" aria-valuenow="${Math.min(streak.current, nextMilestone)}"><span style="width:${streakProgress}%"></span></div>
+      <div class="progress-track habit-streak-track" role="progressbar" aria-label="Progreso hacia el siguiente hito de racha" aria-valuemin="0" aria-valuemax="${nextMilestone}" aria-valuenow="${Math.min(streak.current, nextMilestone)}"><span class="progress-fill" style="width:${streakProgress}%"></span></div>
       <small>${streak.current >= nextMilestone ? "Hito alcanzado" : `Siguiente hito: ${nextMilestone} ${streakUnit}`}</small>
     </div>`;
     const valueChartMarkup = habit.tracking_mode === "quantity" || habit.habit_type === "negative"
       ? `<div class="habit-value-chart-control"><button type="button" class="secondary small" data-action="toggle-habit-chart" aria-expanded="false">Ver evolución</button><span>Valores registrados</span></div><div class="habit-value-chart-panel" data-habit-chart-panel hidden>${renderHabitValueChart(habit)}</div>`
       : "";
-    return `<article class="panel habit-card quest-card category-themed ${done ? "is-complete" : ""}" style="${categoryStyle(category)}" data-habit-id="${habit.id}">
-      <div class="quest-top-line"><span class="quest-kicker">${kindLabel}</span>${ribbons}</div>
+    return `<article class="panel habit-card category-themed ${done ? "is-complete" : ""}" style="${categoryStyle(category)}" data-habit-id="${habit.id}">
       <div class="habit-card-title-row"><span class="habit-symbol" aria-hidden="true">${habit.habit_type === "negative" ? "↓" : "↻"}</span><div class="habit-card-title-copy"><h3>${escapeHtml(habit.title)}</h3><p class="muted">${escapeHtml(habit.description || freq)}</p></div></div>
+      ${ribbons}
       <div class="habit-card-details">${details}</div>
       ${streakMarkup}
       ${stamp}
@@ -822,14 +836,19 @@
       if (visibleHabits.length) groups.push({ category, habits: visibleHabits });
     }
 
-    $("#habit-list").innerHTML = groups.map(({ category, habits }) => {
+    const habitList = $("#habit-list");
+    const openActivity = new Set($$(".habit-activity[open]", habitList).map(details => details.dataset.category));
+    habitList.innerHTML = groups.map(({ category, habits }) => {
+      const categoryId = String(category?.id || "none");
       const countLabel = `${habits.length} hábito${habits.length === 1 ? "" : "s"}`;
       const categoryName = category?.name || "Sin categoría";
-      const dotColor = category?.color || "#84919b";
       return `<section class="habit-category-section" style="${categoryStyle(category)}">
-        ${renderCategoryHeatmap(habits)}
-        <div class="habit-category-heading"><span class="category-dot" style="background:${escapeHtml(dotColor)}"></span><strong>${escapeHtml(categoryName)}</strong><small>${countLabel}</small></div>
+        <div class="habit-category-heading"><span class="category-dot" aria-hidden="true"></span><h2>${escapeHtml(categoryName)}</h2><small>${countLabel}</small></div>
         <div class="habit-category-cards">${habits.map(renderHabitCard).join("")}</div>
+        <details class="habit-activity" data-category="${escapeHtml(categoryId)}"${openActivity.has(categoryId) ? " open" : ""}>
+          <summary>Actividad anual de ${escapeHtml(categoryName)}</summary>
+          ${renderCategoryHeatmap(habits)}
+        </details>
       </section>`;
     }).join("") || `<div class="empty-state panel">Todavía no has creado hábitos. Empieza con uno pequeño y fácil de repetir.</div>`;
 
@@ -1040,7 +1059,7 @@
           <strong class="dashboard-category-streak-rate">${percent === null ? "—" : `${percent}%`}</strong>
         </div>
         <div class="dashboard-category-streak-track-wrap">
-          <div class="dashboard-category-streak-track" role="progressbar" aria-label="Cumplimiento semanal de ${escapeHtml(item.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${width}"><span style="width:${width}%"></span></div>
+          <div class="progress-track dashboard-category-streak-track" role="progressbar" aria-label="Cumplimiento semanal de ${escapeHtml(item.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${width}"><span class="progress-fill" style="width:${width}%"></span></div>
           ${activeFlame ? `<span class="dashboard-category-streak-fire-position" style="--flame-position:${width}%">${activeFlame}</span>` : ""}
         </div>
         <div class="dashboard-category-streak-meta"><small>${weeklyText}</small><strong class="dashboard-category-streak-status">${currentText}</strong></div>
@@ -1174,7 +1193,7 @@
     breakdownHost.innerHTML = breakdown.map(item => {
       const category = state.categories.find(categoryItem => categoryItem.id === item.habit.category_id);
       const habitColor = category?.color || DEFAULT_CATEGORY_COLOR;
-      return `<div class="dashboard-habit-row" style="--habit-series-color:${escapeHtml(habitColor)}"><div class="dashboard-habit-row-head"><span title="${escapeHtml(item.habit.title)}">${escapeHtml(item.habit.title)}</span><strong>${item.percent}%</strong></div><div class="dashboard-habit-track"><span style="width:${item.percent}%"></span></div><small>${item.completed}/${item.expected} registros · ${item.habit.frequency === "weekly" ? "Semanal" : item.habit.frequency === "weekdays" ? "Lunes a viernes" : "Diario"}</small></div>`;
+      return `<div class="dashboard-habit-row" style="--habit-series-color:${escapeHtml(habitColor)}"><div class="dashboard-habit-row-head"><span title="${escapeHtml(item.habit.title)}">${escapeHtml(item.habit.title)}</span><strong>${item.percent}%</strong></div><div class="progress-track dashboard-habit-track"><span class="progress-fill" style="width:${item.percent}%"></span></div><small>${item.completed}/${item.expected} registros · ${item.habit.frequency === "weekly" ? "Semanal" : item.habit.frequency === "weekdays" ? "Lunes a viernes" : "Diario"}</small></div>`;
     }).join("") || `<div class="empty-state compact-empty">No hay hábitos programados para esta semana.</div>`;
   }
 
@@ -1301,7 +1320,7 @@
         <div class="project-card-top"><div class="project-badges">${categoryRibbon(category)}<span class="project-tier-badge tier-${escapeHtml(project.difficulty_tier)}">${PROJECT_TIER_LABELS[project.difficulty_tier] || "Proyecto"}</span></div><div class="project-card-actions"><button class="icon-button" type="button" data-project-action="edit" title="Editar proyecto" aria-label="Editar proyecto">✎</button><button class="icon-button danger-text" type="button" data-project-action="delete" title="Eliminar proyecto" aria-label="Eliminar proyecto">×</button></div></div>
         <div class="project-card-title-row"><div><h3>${escapeHtml(project.title)}</h3>${project.description ? `<p>${escapeHtml(project.description)}</p>` : ""}</div><span class="project-completion-mark ${allDone ? "is-done" : ""}">${allDone ? "✓" : `${percent}%`}</span></div>
         <div class="project-progress-heading"><strong>${completed}/${steps.length} etapas</strong><span>${earnedStepXp.toLocaleString("es-CL")} XP de etapas</span></div>
-        <div class="project-progress-track"><span style="width:${percent}%"></span></div>
+        <div class="progress-track project-progress-track"><span class="progress-fill" style="width:${percent}%"></span></div>
         <div class="project-steps-list">${stepMarkup}</div>
         <div class="project-reward-footer"><div><small>Recompensa de cierre</small><strong>+${Number(project.completion_xp).toLocaleString("es-CL")} XP</strong>${rewardClaimed ? `<span class="project-reward-status claimed">Acreditada</span>` : `<span class="project-reward-status">Pendiente</span>`}</div><div class="project-total-reward"><small>Potencial total</small><strong>${totalPossible.toLocaleString("es-CL")} XP</strong></div></div>
         ${allDone ? `<div class="project-done-banner">${rewardClaimed ? "Proyecto completado · recompensa recibida" : "Etapas completadas"}</div>` : ""}
@@ -1504,7 +1523,7 @@
     const target = Number(mission.target_count || 1);
     const percent = Math.min(100, Math.round((progress / target) * 100));
     return `<div class="mission-title-row"><strong>${escapeHtml(title)}</strong><span class="mission-progress-count">${progress}/${target}</span></div>
-      <div class="mission-progress-track"><div class="mission-progress-fill" style="width:${percent}%"></div></div>
+      <div class="progress-track mission-progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
       <div class="mission-progress-meta"><span>${percent}% completado</span><span>${mission.is_complete ? "Objetivo alcanzado" : `${Math.max(0, target-progress)} acciones restantes`}</span></div>${compact ? "" : `<p class="muted mission-detail-line">${escapeHtml(habit?.title || mission.title_snapshot)} · ${formatWeek(mission.week_start, mission.week_end)}</p>`}`;
   }
 
@@ -1554,7 +1573,7 @@
     const medalProgress = nextMedal ? Math.min(100, Math.round((streaks.currentStreak / nextMedal.threshold) * 100)) : 100;
     const medalHost = $("#mission-medal-progress");
     if (medalHost) {
-      medalHost.innerHTML = `<div class="medal-progress-heading"><strong>${nextMedal ? `Siguiente medalla: ${nextMedal.icon} ${nextMedal.name}` : "Colección de medallas completada"}</strong><span>${nextMedal ? `${streaks.currentStreak}/${nextMedal.threshold} semanas` : "Diamante desbloqueado"}</span></div><div class="medal-progress-track"><span style="width:${medalProgress}%"></span></div><div class="medal-threshold-list">${MISSION_MEDALS.map(medal => `<span class="medal-threshold ${streaks.bestStreak >= medal.threshold ? "is-earned" : ""}" title="${medal.threshold} misiones consecutivas">${medal.icon}<small>${medal.threshold}</small></span>`).join("")}</div>`;
+      medalHost.innerHTML = `<div class="medal-progress-heading"><strong>${nextMedal ? `Siguiente medalla: ${nextMedal.icon} ${nextMedal.name}` : "Colección de medallas completada"}</strong><span>${nextMedal ? `${streaks.currentStreak}/${nextMedal.threshold} semanas` : "Diamante desbloqueado"}</span></div><div class="progress-track medal-progress-track"><span class="progress-fill" style="width:${medalProgress}%"></span></div><div class="medal-threshold-list">${MISSION_MEDALS.map(medal => `<span class="medal-threshold ${streaks.bestStreak >= medal.threshold ? "is-earned" : ""}" title="${medal.threshold} misiones consecutivas">${medal.icon}<small>${medal.threshold}</small></span>`).join("")}</div>`;
     }
 
     const history = [...state.missionWeeks].sort((a, b) => b.week_start.localeCompare(a.week_start)).slice(0, 12);
@@ -1968,7 +1987,7 @@
     const complete = total > 0 && checked === total;
     const panel = $("#habit-log-checklist-progress");
     if (panel) {
-      panel.innerHTML = `<div class="habit-checklist-progress-top"><strong>${checked} de ${total} subtareas</strong><span>${percent}%</span></div><div class="habit-checklist-progress-track"><span style="width:${percent}%"></span></div><small>${complete ? "Rutina completa: al guardar se completará el hábito." : "Marca las actividades que realizaste."}</small>`;
+      panel.innerHTML = `<div class="habit-checklist-progress-top"><strong>${checked} de ${total} subtareas</strong><span>${percent}%</span></div><div class="progress-track habit-checklist-progress-track"><span class="progress-fill" style="width:${percent}%"></span></div><small>${complete ? "Rutina completa: al guardar se completará el hábito." : "Marca las actividades que realizaste."}</small>`;
     }
     const button = $("#habit-log-save");
     if (button) {
@@ -2283,7 +2302,9 @@
     $$(".nav-item").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
     document.addEventListener("click", event => {
       const link = event.target.closest('[data-view-link]');
-      if (link) setView(link.dataset.viewLink);
+      if (!link) return;
+      event.preventDefault();
+      setView(link.dataset.viewLink);
     });
     $$('[data-open-task]').forEach(button => button.addEventListener("click", () => openTask()));
     $$('[data-open-habit]').forEach(button => button.addEventListener("click", () => openHabit()));

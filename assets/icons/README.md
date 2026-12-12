@@ -1,3 +1,9 @@
-# Iconos / pixel art
+# Iconos
 
-Cuando agregues assets de pixel art, colócalos aquí. Usa nombres estables (por ejemplo `quest-check.png`, `star-1.png`, `star-5.png`, `mission.png`) y conserva una copia de la licencia/atribución del paquete descargado. En HTML se utilizarán con `<img src="assets/icons/archivo.png" ...>` y en CSS con `image-rendering: pixelated` para conservar los píxeles.
+Los rangos se muestran sin iconos mientras las rutas de [icons.js](icons.js) estén vacías.
+
+1. Guarda aquí tu archivo PNG, WebP o SVG.
+2. Abre `icons.js` y busca el nivel del rango. Por ejemplo, `1` corresponde a Iniciado.
+3. Escribe la ruta desde `index.html`, por ejemplo `1: "assets/icons/iniciado.png"`.
+
+La misma ruta se aplica a la lista de rangos y a las etiquetas de Resumen y Experiencia. Conserva la licencia o atribución cuando uses imágenes de terceros.

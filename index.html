@@ -2,32 +2,46 @@
 <html lang="es" data-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f3f5f7"><title>Mi Progreso V1.10.4 · Aventura personal</title>
+  <meta name="theme-color" content=""><title>Mi Progreso · Hábitos y tareas</title>
+  <script src="theme.js?v=3"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.10.4">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script><script src="theme.js" defer></script><script src="app.js?v=1.10.4" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css?v=4">
+  <link rel="stylesheet" href="components.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="views.css?v=4">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-config.js" defer></script>
+  <script src="assets/icons/icons.js" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
 <div class="shell">
   <aside class="sidebar">
-    <a class="brand" href="#dashboard"><span class="brand-mark">✦</span><span><b>MI PROGRESO</b><small>HÁBITOS Y TAREAS</small></span></a>
-    <div class="nav-label">PERSONAL</div>
-    <nav>
-      <button class="nav-item active" data-view="dashboard"><span class="nav-icon">▦</span><span>Resumen</span></button>
-      <button class="nav-item" data-view="tasks"><span class="nav-icon">✓</span><span>Tareas</span></button>
-      <button class="nav-item" data-view="projects"><span class="nav-icon">◆</span><span>Proyectos</span></button>
-      <button class="nav-item" data-view="habits"><span class="nav-icon">↻</span><span>Hábitos</span></button>
-      <button class="nav-item" data-view="missions"><span class="nav-icon">⚑</span><span>Misiones</span></button>
-      <button class="nav-item" data-view="progress"><span class="nav-icon">✧</span><span>Experiencia</span></button>
-      <button class="nav-item" data-view="review"><span class="nav-icon">▤</span><span>Diario y revisión</span></button>
+    <a class="brand" href="#dashboard-view" data-view-link="dashboard"><span class="brand-mark" aria-hidden="true">✦</span>Mi Progreso</a>
+    <nav aria-label="Navegación principal">
+      <button class="nav-item active" aria-current="page" data-view="dashboard"><span class="nav-icon" aria-hidden="true">▦</span><span>Resumen</span></button>
+      <button class="nav-item" data-view="tasks"><span class="nav-icon" aria-hidden="true">✓</span><span>Tareas</span></button>
+      <button class="nav-item" data-view="projects"><span class="nav-icon" aria-hidden="true">◆</span><span>Proyectos</span></button>
+      <button class="nav-item" data-view="habits"><span class="nav-icon" aria-hidden="true">↻</span><span>Hábitos</span></button>
+      <button class="nav-item" data-view="missions"><span class="nav-icon" aria-hidden="true">⚑</span><span>Misiones</span></button>
+      <button class="nav-item" data-view="progress"><span class="nav-icon" aria-hidden="true">✧</span><span>Experiencia</span></button>
+      <button class="nav-item" data-view="review"><span class="nav-icon" aria-hidden="true">▤</span><span>Diario y revisión</span></button>
     </nav>
     <div class="sidebar-bottom"><div id="cloud-status" class="cloud-status"><i></i><span id="cloud-status-text">Conectando…</span></div><button id="logout-button" class="logout">Cerrar sesión</button></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><div class="eyebrow">ESPACIO PERSONAL</div><h1 id="page-title">Resumen</h1></div><div class="top-actions"><span id="today-label"></span><button class="theme-toggle" type="button" aria-label="Cambiar tema" aria-pressed="false"><span class="theme-icon">☾</span><span class="theme-toggle-label">Modo nocturno</span></button><button class="avatar avatar-button" id="avatar" type="button" aria-label="Abrir perfil y personalizar imagen" title="Abrir perfil"><img id="avatar-image" alt="" hidden><span class="avatar-default" aria-hidden="true"></span></button></div></header>
-    <div id="notice" class="notice" role="status" hidden></div>
+    <div class="topbar">
+      <span id="today-label"></span>
+      <div class="top-actions">
+        <button class="theme-toggle" type="button" aria-label="Cambiar tema" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Modo oscuro</span></button>
+        <button class="avatar avatar-button" id="avatar" type="button" aria-label="Abrir perfil y personalizar imagen" title="Abrir perfil"><img id="avatar-image" alt="" hidden><span class="avatar-default" aria-hidden="true"></span></button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <h1 id="page-title" class="page-title">Resumen</h1>
+      <div id="notice" class="notice" role="status" hidden></div>
 
     <section id="dashboard-view" class="view">
       <div class="dashboard-welcome-grid">
@@ -35,7 +49,6 @@
           <div class="dashboard-profile-main">
             <div id="dashboard-avatar-preview" class="dashboard-avatar"><img id="dashboard-avatar-image" alt="" hidden><span class="avatar-default" aria-hidden="true"></span></div>
             <div class="dashboard-profile-copy">
-              <div class="eyebrow">TU ESPACIO PERSONAL</div>
               <h2 id="dashboard-profile-name">Mi perfil</h2>
               <p id="dashboard-profile-subtitle" class="muted">Tu progreso, a tu ritmo.</p>
               <div class="dashboard-profile-tags"><span class="rank-badge" id="dashboard-profile-rank">Iniciado</span><span class="dashboard-level-tag" id="dashboard-profile-level">Nivel 1</span></div>
@@ -46,12 +59,15 @@
           <div class="dashboard-profile-footer"><span id="dashboard-profile-xp">0 XP acumulados</span><button class="text-button" data-view-link="progress">Editar perfil y ver rangos →</button></div>
         </article>
         <article class="panel dashboard-streak-panel">
-          <div class="panel-heading"><div><div class="eyebrow">CONSTANCIA ACTIVA</div><h3>Rachas por categoría</h3></div><div class="dashboard-streak-heading-actions"><span id="dashboard-streak-count" class="dashboard-streak-count">0/0 en racha</span><button class="text-button" data-view-link="habits">Ver hábitos</button></div></div>
+          <div class="panel-heading"><div><h3>Rachas por categoría</h3></div><div class="dashboard-streak-heading-actions"><span id="dashboard-streak-count" class="dashboard-streak-count">0/0 en racha</span><button class="text-button" data-view-link="habits">Ver hábitos</button></div></div>
           <div id="dashboard-category-streaks" class="dashboard-category-streak-list"></div>
           <div id="dashboard-top-habit-streaks" class="dashboard-top-habit-streaks"></div>
           <p class="dashboard-streak-footnote">La racha de una categoría requiere al menos 80% de cumplimiento semanal. La semana actual sigue en curso hasta el domingo.</p>
         </article>
       </div>
+
+      <div class="section-heading"><div><h2>Para hoy</h2></div><button class="primary small" data-open-task>+ Nueva tarea</button></div>
+      <div class="dashboard-columns"><article class="panel"><div class="panel-heading"><h3>Tareas pendientes</h3><button class="text-button" data-view-link="tasks">Ver todas</button></div><div id="dashboard-task-list" class="compact-list"></div></article><article class="panel"><div class="panel-heading"><h3>Hábitos de hoy</h3><button class="text-button" data-view-link="habits">Ver hábitos</button></div><div id="dashboard-habit-list" class="compact-list"></div></article></div>
 
       <div class="dashboard-stat-grid">
         <article class="panel dashboard-stat-card"><div class="eyebrow">TRAYECTORIA</div><strong id="dashboard-stat-tasks" class="dashboard-stat-value">0</strong><span class="dashboard-stat-label">Tareas completadas</span><small id="dashboard-stat-tasks-note" class="dashboard-stat-note">En total</small></article>
@@ -62,13 +78,13 @@
       </div>
 
       <article class="panel dashboard-mission-panel" id="dashboard-mission-panel">
-        <div class="panel-heading"><div><div class="eyebrow">TU OBJETIVO PRINCIPAL</div><h3>Misión semanal</h3></div><button class="text-button" data-view-link="missions">Ver misiones</button></div>
+        <div class="panel-heading"><div><h3>Misión semanal</h3></div><button class="text-button" data-view-link="missions">Ver misiones</button></div>
         <div id="dashboard-mission-content" class="mission-dashboard-content"></div>
       </article>
 
       <article class="panel dashboard-analytics-panel">
         <div class="panel-heading dashboard-analytics-heading">
-          <div><div class="eyebrow">EVOLUCIÓN Y CONSTANCIA</div><h3>Cómo avanzan tus hábitos</h3><p class="muted">Observa tu cumplimiento semanal y detecta cambios en tu ritmo.</p></div>
+          <div><h3>Cómo avanzan tus hábitos</h3><p class="muted">Observa tu cumplimiento semanal y detecta cambios en tu ritmo.</p></div>
           <div class="habit-chart-controls"><label class="chart-range-label" for="dashboard-chart-category">Categoría<select id="dashboard-chart-category" aria-label="Categoría del resumen"><option value="all">Todas las categorías</option></select></label><label class="chart-range-label" for="dashboard-chart-habit">Hábito<select id="dashboard-chart-habit" aria-label="Hábito del resumen"><option value="all">Todos los hábitos</option></select></label><label class="chart-range-label" for="dashboard-chart-range">Período<select id="dashboard-chart-range" aria-label="Período del resumen"><option value="4">4 semanas</option><option value="8" selected>8 semanas</option><option value="12">12 semanas</option></select></label></div>
         </div>
         <div class="dashboard-analytics-grid">
@@ -78,39 +94,37 @@
       </article>
 
       <article class="panel dashboard-recent-panel">
-        <div class="panel-heading"><div><div class="eyebrow">TU HISTORIAL RECIENTE</div><h3>Últimas tareas completadas</h3><p class="muted">Consulta qué terminaste y en qué día.</p></div><button class="text-button" data-view-link="tasks">Ver tareas</button></div>
+        <div class="panel-heading"><div><h3>Últimas tareas completadas</h3><p class="muted">Consulta qué terminaste y en qué día.</p></div><button class="text-button" data-view-link="tasks">Ver tareas</button></div>
         <div id="dashboard-recent-completions" class="dashboard-recent-list"></div>
       </article>
 
-      <div class="section-heading"><div><div class="eyebrow">PARA HOY</div><h2>Tu día en marcha</h2></div><button class="primary small" data-open-task>+ Nueva tarea</button></div>
-      <div class="dashboard-columns"><article class="panel"><div class="panel-heading"><h3>Tareas pendientes</h3><button class="text-button" data-view-link="tasks">Ver todas</button></div><div id="dashboard-task-list" class="compact-list"></div></article><article class="panel"><div class="panel-heading"><h3>Hábitos de hoy</h3><button class="text-button" data-view-link="habits">Ver hábitos</button></div><div id="dashboard-habit-list" class="compact-list"></div></article></div>
     </section>
 
     <section id="tasks-view" class="view" hidden>
-      <div class="section-heading"><div><div class="eyebrow">ORGANIZA TUS PENDIENTES</div><h2>Tareas personales</h2><p class="muted">Organiza tus misiones. Las estrellas indican su dificultad y los listones identifican la categoría.</p></div><div class="action-row"><button type="button" class="secondary" id="create-category-open" data-open-category>+ Categoría</button><button class="primary" data-open-task>+ Crear tarea</button></div></div>
+      <div class="section-heading view-intro"><p class="muted">Organiza tus pendientes y filtra por estado o categoría.</p><div class="action-row"><button type="button" class="secondary" id="create-category-open" data-open-category>+ Categoría</button><button class="primary" data-open-task>+ Crear tarea</button></div></div>
       <div class="filter-row"><input id="task-search" type="search" placeholder="Buscar una tarea" aria-label="Buscar una tarea"><select id="task-filter" aria-label="Filtrar tareas"><option value="active">Pendientes</option><option value="completed">Completadas</option><option value="archived">Archivadas</option><option value="all">Todas las no archivadas</option></select><select id="task-category-filter" aria-label="Filtrar por categoría"><option value="all">Todas las categorías</option></select></div>
       <div id="task-list" class="task-list"></div>
-      <div class="category-manager panel"><div class="panel-heading"><div><h3>Tus categorías</h3><p class="muted">Las categorías pueden compartirse entre tareas y hábitos. El color se aplica a sus tarjetas.</p></div><button class="secondary small" type="button" data-open-category>+ Nueva categoría</button></div><div class="category-strip" id="category-strip"></div></div>
+      <div class="category-manager panel"><div class="panel-heading"><div><h3>Tus categorías</h3><p class="muted">Comparte las categorías entre tareas, hábitos y proyectos.</p></div><button class="secondary small" type="button" data-open-category>+ Nueva categoría</button></div><div class="category-strip" id="category-strip"></div></div>
     </section>
 
 
     <section id="projects-view" class="view" hidden>
-      <div class="section-heading"><div><div class="eyebrow">DESAFÍOS DE LARGO PLAZO</div><h2>Proyectos</h2><p class="muted">Divide objetivos importantes en etapas. Cada etapa entrega XP y completar el proyecto otorga una recompensa adicional.</p></div><button class="primary" id="project-create-open">+ Crear proyecto</button></div>
+      <div class="section-heading view-intro"><p class="muted">Divide objetivos importantes en etapas. Cada etapa entrega XP y completar el proyecto otorga una recompensa adicional.</p><button class="primary" id="project-create-open">+ Crear proyecto</button></div>
       <div class="project-principle-note"><strong>Progreso con propósito:</strong> asigna una categoría, define etapas concretas y elige una dificultad. La experiencia de las etapas se suma a tu nivel global y al nivel de esa categoría. La categoría y la dificultad quedan fijadas al ganar la primera XP; las recompensas ya entregadas no se pueden alterar y el cierre se paga una sola vez.</div>
       <div class="project-overview-strip"><span><strong id="project-overview-count">0</strong> proyectos</span><span><strong id="project-overview-active">0</strong> en curso</span><span><strong id="project-overview-xp">0 XP</strong> ganados en proyectos</span></div>
       <div id="project-list" class="project-grid"></div>
     </section>
 
     <section id="habits-view" class="view" hidden>
-      <div class="section-heading"><div><div class="eyebrow">CONSTANCIA</div><h2>Hábitos</h2><p class="muted">Revisa la constancia por categoría y mantén rachas adaptadas a la frecuencia de cada hábito.</p></div><div class="action-row"><button type="button" class="secondary" id="create-category-habit-open" data-open-category>+ Categoría</button><button class="primary" data-open-habit>+ Crear hábito</button></div></div>
-      <div class="info-strip">Los heatmaps muestran tu actividad por categoría durante los últimos 365 días, en un calendario anual al estilo Anki. Cada columna representa una semana y cada cuadro un día: la escala global va de rojo (sin cumplimiento) a verde (cumplimiento completo), independientemente del color de la categoría. Los hábitos semanales se resumen por separado. Cada hábito también conserva su racha actual, récord personal e hitos; los días no programados no cortan la racha.</div>
+      <div class="section-heading view-intro"><p class="muted">Revisa la constancia por categoría y mantén rachas adaptadas a la frecuencia de cada hábito.</p><div class="action-row"><button type="button" class="secondary" id="create-category-habit-open" data-open-category>+ Categoría</button><button class="primary" data-open-habit>+ Crear hábito</button></div></div>
+      <details class="info-strip"><summary>Cómo leer el mapa de actividad</summary><p>Cada columna representa una semana de los últimos 365 días. La escala va de rojo (sin cumplimiento) a verde (cumplimiento completo). Los hábitos semanales se resumen por separado y los días no programados no cortan la racha.</p></details>
       <div class="filter-row habit-filter-row"><select id="habit-category-filter" aria-label="Filtrar hábitos por categoría"><option value="all">Todas las categorías</option></select></div>
       <div id="habit-list" class="habit-grid"></div>
 
     </section>
 
     <section id="missions-view" class="view" hidden>
-      <div class="section-heading"><div><div class="eyebrow">CONSTANCIA, NO PERFECCIÓN</div><h2>Misiones y logros</h2><p class="muted">Una misión concreta por semana. Puedes observar tu punto de partida antes de fijar una meta; fallar un día no invalida la semana.</p></div><button class="primary" id="mission-config-open">Configurar misión</button></div>
+      <div class="section-heading view-intro"><p class="muted">Una misión concreta por semana. Puedes observar tu punto de partida antes de fijar una meta; fallar un día no invalida la semana.</p><button class="primary" id="mission-config-open">Configurar misión</button></div>
       <div class="mission-overview-grid">
         <article class="panel mission-current-panel"><div class="panel-heading"><div><div class="eyebrow">OBJETIVO DE ESTA SEMANA</div><h3 id="mission-current-title">Todavía no tienes una misión</h3></div><span id="mission-current-state" class="mission-status">Sin configurar</span></div><p id="mission-current-description" class="muted">Elige un hábito concreto y define cuántas veces quieres realizarlo esta semana.</p><div id="mission-current-progress" class="mission-current-progress"></div><div class="mission-bottom-row"><span id="mission-current-dates" class="muted"></span><button class="secondary small" id="mission-empty-action">Crear misión</button></div></article>
         <article class="panel streak-panel"><div class="eyebrow">TU CONSTANCIA</div><div class="streak-numbers"><div><strong id="mission-current-streak">0</strong><span>Racha actual</span></div><div><strong id="mission-best-streak">0</strong><span>Mejor racha</span></div></div><p id="mission-streak-caption" class="muted">Las semanas exitosas consecutivas mantienen tu racha.</p><div id="mission-medal-progress" class="mission-medal-progress" aria-live="polite"></div></article>
@@ -121,7 +135,7 @@
     </section>
 
     <section id="progress-view" class="view" hidden>
-      <div class="section-heading"><div><div class="eyebrow">TU RECORRIDO</div><h2>Experiencia</h2><p class="muted">Un historial de las acciones que te ayudan a avanzar.</p></div></div>
+      <div class="section-heading view-intro"><p class="muted">Un historial de las acciones que te ayudan a avanzar.</p></div>
       <div class="hero-grid progress-summary"><article class="panel"><div class="eyebrow">EXPERIENCIA ACUMULADA</div><div class="big-xp" id="progress-xp-total">0 XP</div><div class="muted" id="progress-level-caption">Nivel 1</div></article><article class="panel"><div class="eyebrow">TAREAS</div><div class="stat-number" id="progress-task-count">0</div><div class="stat-label">Completadas</div></article><article class="panel"><div class="eyebrow">HÁBITOS</div><div class="stat-number" id="progress-habit-count">0</div><div class="stat-label">Registros realizados</div></article><article class="panel"><div class="eyebrow">PROYECTOS</div><div class="stat-number" id="progress-project-count">0</div><div class="stat-label">Proyectos creados</div></article></div>
       <article class="panel category-skills-panel"><div class="panel-heading"><div><h3>Habilidades</h3><p class="muted">Cada categoría desarrolla su propio nivel. La XP también cuenta para tu nivel global.</p></div><span class="muted">Niveles independientes</span></div><div id="progress-category-skills" class="category-skill-list"></div></article>
       <div class="progress-customization-grid">
@@ -135,7 +149,7 @@
     </section>
 
     <section id="review-view" class="view" hidden>
-      <div class="section-heading"><div><div class="eyebrow">OBSERVAR, APRENDER Y AJUSTAR</div><h2>Revisión y diario</h2><p class="muted">Observa tus datos semanalmente y registra lo que quieras recordar de cada día.</p></div><label class="chart-range-label review-week-control" for="review-week-select">Semana analizada<select id="review-week-select" aria-label="Semana que quieres revisar"></select></label></div>
+      <div class="section-heading view-intro"><p class="muted">Observa tus datos semanalmente y registra lo que quieras recordar de cada día.</p><label class="chart-range-label review-week-control" for="review-week-select">Semana analizada<select id="review-week-select" aria-label="Semana que quieres revisar"></select></label></div>
       <div class="review-metrics-grid">
         <article class="panel review-metric"><div class="eyebrow">CUMPLIMIENTO DE HÁBITOS</div><strong id="review-habit-rate">—</strong><span id="review-habit-detail" class="muted">Sin datos</span></article>
         <article class="panel review-metric"><div class="eyebrow">TAREAS COMPLETADAS</div><strong id="review-task-count">0</strong><span class="muted">En la semana</span></article>
@@ -154,7 +168,7 @@
         </article>
       </div>
       <section class="daily-journal-section">
-        <div class="section-heading journal-section-heading"><div><div class="eyebrow">BITÁCORA DE AVENTURA</div><h2>Diario personal</h2><p class="muted">Guarda una nota diaria: qué hiciste, cómo te sentiste o qué quieres recordar.</p></div></div>
+        <div class="section-heading journal-section-heading"><div><h2>Diario personal</h2><p class="muted">Guarda una nota diaria: qué hiciste, cómo te sentiste o qué quieres recordar.</p></div></div>
         <div class="daily-journal-grid">
           <article class="panel daily-journal-editor">
             <div class="panel-heading"><div><div class="eyebrow">ENTRADA DEL DÍA</div><h3>Escribe tu registro</h3></div><span class="journal-quill" aria-hidden="true">✎</span></div>
@@ -175,10 +189,11 @@
       </section>
       <div class="review-principle-note"><strong>La regla:</strong> conserva lo que ya funciona, cambia una sola cosa a la vez y vuelve a observar. Una semana difícil es información para ajustar, no una deuda que debas compensar.</div>
     </section>
+    </div>
   </main>
 </div>
 
-<dialog id="task-dialog" class="modal"><form id="task-form"><div class="modal-heading"><div><div class="eyebrow">ORGANIZA TUS PENDIENTES</div><h2 id="task-dialog-title">Crear tarea</h2></div><button type="button" class="icon-button" data-close="task-dialog" aria-label="Cerrar">✕</button></div>
+<dialog id="task-dialog" class="modal"><form id="task-form"><div class="modal-heading"><div><h2 id="task-dialog-title">Crear tarea</h2></div><button type="button" class="icon-button" data-close="task-dialog" aria-label="Cerrar">✕</button></div>
   <input type="hidden" name="id">
   <label>Nombre de la tarea<input name="title" maxlength="120" required placeholder="Ej. Estudiar estructuras de datos"></label>
   <label>Descripción <span class="muted">(opcional)</span><textarea name="description" rows="2" maxlength="500" placeholder="Agrega algún detalle o contexto"></textarea></label>
@@ -207,9 +222,9 @@ Repasar errores"></textarea></label>
   <div class="modal-actions"><button type="button" class="secondary" data-close="project-dialog">Cancelar</button><button type="submit" class="primary" id="project-save-button">Guardar proyecto</button></div>
 </form></dialog>
 
-<dialog id="category-dialog" class="modal"><form id="category-form"><div class="modal-heading"><div><div class="eyebrow">ORGANIZA TUS ÁREAS</div><h2 id="category-dialog-title">Nueva categoría</h2></div><button type="button" class="icon-button" data-close="category-dialog" aria-label="Cerrar">✕</button></div><input type="hidden" name="id"><label>Nombre<input name="name" maxlength="45" required placeholder="Ej. Estudio, Salud, Hogar"></label><label>Color de la categoría<div class="category-color-field"><input name="color" id="category-color" type="color" value="#6e9d91" aria-label="Elegir color de categoría"><span class="muted">Este color identificará sus tareas, hábitos y gráficos.</span></div></label><div class="modal-actions"><button type="button" class="secondary" data-close="category-dialog">Cancelar</button><button type="submit" class="primary">Guardar categoría</button></div></form></dialog>
+<dialog id="category-dialog" class="modal"><form id="category-form"><div class="modal-heading"><div><h2 id="category-dialog-title">Nueva categoría</h2></div><button type="button" class="icon-button" data-close="category-dialog" aria-label="Cerrar">✕</button></div><input type="hidden" name="id"><label>Nombre<input name="name" maxlength="45" required placeholder="Ej. Estudio, Salud, Hogar"></label><label>Color de la categoría<div class="category-color-field"><input name="color" id="category-color" type="color" value="#6e9d91" aria-label="Elegir color de categoría"><span class="muted">Este color identificará sus tareas, hábitos y gráficos.</span></div></label><div class="modal-actions"><button type="button" class="secondary" data-close="category-dialog">Cancelar</button><button type="submit" class="primary">Guardar categoría</button></div></form></dialog>
 
-<dialog id="habit-dialog" class="modal"><form id="habit-form"><div class="modal-heading"><div><div class="eyebrow">DISEÑA TU RUTINA</div><h2 id="habit-dialog-title">Crear hábito</h2></div><button type="button" class="icon-button" data-close="habit-dialog" aria-label="Cerrar">✕</button></div>
+<dialog id="habit-dialog" class="modal"><form id="habit-form"><div class="modal-heading"><div><h2 id="habit-dialog-title">Crear hábito</h2></div><button type="button" class="icon-button" data-close="habit-dialog" aria-label="Cerrar">✕</button></div>
   <input type="hidden" name="id">
   <label>Nombre del hábito<input name="title" maxlength="100" required placeholder="Ej. Rutina de ejercicio"></label>
   <label>Descripción <span class="muted">(opcional)</span><textarea name="description" rows="2" maxlength="500"></textarea></label>
@@ -238,7 +253,7 @@ Plancha"></textarea></label></div>
   </div>
   <div class="modal-actions"><button type="button" class="secondary" data-close="habit-log-dialog">Cancelar</button><button type="submit" class="primary" id="habit-log-save">Guardar registro</button></div>
 </form></dialog>
-<dialog id="mission-dialog" class="modal"><form id="mission-form"><div class="modal-heading"><div><div class="eyebrow">PLANIFICACIÓN FLEXIBLE</div><h2>Configurar misión semanal</h2></div><button type="button" class="icon-button" data-close="mission-dialog" aria-label="Cerrar">✕</button></div>
+<dialog id="mission-dialog" class="modal"><form id="mission-form"><div class="modal-heading"><div><h2>Configurar misión semanal</h2></div><button type="button" class="icon-button" data-close="mission-dialog" aria-label="Cerrar">✕</button></div>
   <label>Hábito principal<select name="habit_id" id="mission-habit" required></select></label>
   <label>Meta semanal<input name="target_count" id="mission-target" type="number" min="1" max="7" value="4" step="1" required></label>
   <p class="hint" id="mission-target-hint">Define cuántas veces quieres realizar esta actividad durante la semana.</p>
